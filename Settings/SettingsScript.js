@@ -157,6 +157,7 @@
       else a.removeAttribute('aria-current');
     });
     if (name === 'data') updateCount();
+    if (name === 'syllabi') renderSyllabi();
   }
   window.addEventListener('hashchange', showTab);
 
@@ -388,6 +389,239 @@
       : 'An old GCalSync.js is loaded. Replace the file and hard refresh.';
   }
   window.addEventListener('gcal-synced', refreshGcal);
+
+  /* ---------- Syllabi (IndexedDB: files are too big for localStorage) ---------- */
+  var SYL_OK = /\.(pdf|docx?|txt|rtf|odt|png|jpe?g)$/i;
+  var SYL_MAX = 20 * 1024 * 1024;
+  var sylUrls = [];
+
+  function sylStore(mode, fn) {
+    return new Promise(function (resolve, reject) {
+      var open = indexedDB.open('hwTracker', 1);
+      open.onupgradeneeded = function () { open.result.createObjectStore('syllabi', { keyPath: 'id', autoIncrement: true }); };
+      open.onerror = function () { reject(open.error); };
+      open.onsuccess = function () {
+        var tx = open.result.transaction('syllabi', mode);
+        var req = fn(tx.objectStore('syllabi'));
+        tx.oncomplete = function () { resolve(req && req.result); };
+        tx.onerror = tx.onabort = function () { reject(tx.error); };
+      };
+    });
+  }
+
+  function sylSize(n) { return n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB'; }
+
+  function renderSyllabi() {
+    return sylStore('readonly', function (s) { return s.getAll(); }).then(function (files) {
+      sylUrls.forEach(URL.revokeObjectURL);
+      sylUrls = [];
+      var list = $('#sylList');
+      list.textContent = '';
+      if (!files.length) {
+        var empty = document.createElement('li');
+        empty.className = 'muted';
+        empty.textContent = 'No syllabi yet.';
+        list.appendChild(empty);
+        return;
+      }
+      files.forEach(function (f) {
+        var li = document.createElement('li');
+        var url = URL.createObjectURL(f.blob);
+        sylUrls.push(url);
+        var a = document.createElement('a');
+        a.href = url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        if (!/\.(pdf|txt|png|jpe?g)$/i.test(f.name)) a.download = f.name; // browsers can't preview Word files, so download those
+        a.textContent = f.name;
+        var meta = document.createElement('span');
+        meta.className = 'd';
+        meta.textContent = sylSize(f.size) + ' · added ' + new Date(f.added).toLocaleDateString();
+        var info = document.createElement('span');
+        info.append(a, meta);
+        var del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'btn ghost';
+        del.textContent = 'Remove';
+        del.setAttribute('aria-label', 'Remove ' + f.name);
+        del.addEventListener('click', function () {
+          confirmDialog('Remove ' + f.name + '?', 'Remove').then(function (ok) {
+            if (!ok) return;
+            sylStore('readwrite', function (s) { return s.delete(f.id); }).then(renderSyllabi).then(function () { toast('Removed'); });
+          });
+        });
+        var scan = document.createElement('button');
+        scan.type = 'button';
+        scan.className = 'btn ghost';
+        scan.textContent = 'Scan';
+        scan.setAttribute('aria-label', 'Scan ' + f.name + ' for assignments');
+        scan.addEventListener('click', function () { scanSyllabus(f); });
+        var btns = document.createElement('span');
+        btns.className = 'syl-btns';
+        btns.append(scan, del);
+        li.append(info, btns);
+        list.appendChild(li);
+      });
+    }).catch(function (e) { console.error('Syllabi load failed:', e); toast('Couldn’t open saved syllabi'); });
+  }
+
+  function addSyllabi(fileList) {
+    var files = Array.prototype.slice.call(fileList || []);
+    var good = files.filter(function (f) { return SYL_OK.test(f.name) && f.size <= SYL_MAX; });
+    if (good.length < files.length) toast((files.length - good.length) + ' file(s) skipped: wrong type or over 20 MB');
+    if (!good.length) return;
+    sylStore('readwrite', function (s) {
+      good.forEach(function (f) { s.add({ name: f.name, type: f.type, size: f.size, added: Date.now(), blob: f }); });
+    }).then(renderSyllabi).then(function () {
+      if (good.length === files.length) toast('Added ' + good.length + (good.length === 1 ? ' syllabus' : ' syllabi'));
+      good.forEach(function (f) { scanSyllabus({ name: f.name, blob: f }); });
+    }).catch(function (e) { console.error('Syllabus save failed:', e); toast('Couldn’t save. Your browser may be out of space.'); });
+  }
+
+  /* Scan a syllabus for dated quizzes, tests, projects and assignments */
+  var PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  var MAMMOTH = 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js';
+  var scripts = {};
+  function loadScript(src) {
+    return scripts[src] || (scripts[src] = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = function () { delete scripts[src]; reject(new Error('Could not load ' + src)); };
+      document.head.appendChild(s);
+    }));
+  }
+
+  // Returns the file's text, or null when the type can't be read
+  async function syllabusText(f) {
+    if (/\.txt$/i.test(f.name)) return f.blob.text();
+    if (/\.docx$/i.test(f.name)) {
+      await loadScript(MAMMOTH);
+      return (await window.mammoth.extractRawText({ arrayBuffer: await f.blob.arrayBuffer() })).value;
+    }
+    if (!/\.pdf$/i.test(f.name)) return null;
+    await loadScript(PDFJS + 'pdf.min.js');
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
+    var pdf = await window.pdfjsLib.getDocument({ data: await f.blob.arrayBuffer() }).promise;
+    var out = [];
+    for (var p = 1; p <= pdf.numPages; p++) {
+      var items = (await (await pdf.getPage(p)).getTextContent()).items;
+      // Rebuild lines by height on the page so table rows stay together
+      var rows = {};
+      items.forEach(function (it) {
+        if (!it.str || !it.str.trim()) return;
+        var y = Math.round(it.transform[5] / 3);
+        (rows[y] = rows[y] || []).push(it);
+      });
+      Object.keys(rows).sort(function (a, b) { return b - a; }).forEach(function (y) {
+        out.push(rows[y].sort(function (a, b) { return a.transform[4] - b.transform[4]; }).map(function (it) { return it.str; }).join(' '));
+      });
+    }
+    return out.join('\n');
+  }
+
+  function el(tag, props) {
+    var e = document.createElement(tag);
+    Object.keys(props || {}).forEach(function (k) {
+      if (k === 'label') e.setAttribute('aria-label', props[k]);
+      else e[k] = props[k];
+    });
+    return e;
+  }
+
+  async function scanSyllabus(f) {
+    var box = el('section', { className: 'review' });
+    box.append(el('h2', { textContent: 'Scanning ' + f.name + '…' }));
+    $('#sylReview').prepend(box);
+    var text;
+    try { text = await syllabusText(f); } catch (e) {
+      console.error('Syllabus scan failed:', e);
+      text = undefined;
+    }
+    box.textContent = '';
+    var close = el('button', { type: 'button', className: 'btn ghost', textContent: 'Dismiss' });
+    close.addEventListener('click', function () { box.remove(); });
+
+    var found = text ? window.SyllabusParse.parseSyllabus(text) : [];
+    if (!found.length) {
+      box.append(
+        el('h2', { textContent: f.name }),
+        el('p', { className: 'muted', textContent:
+          text === null ? 'This file type can’t be scanned. Save it as a PDF or .docx and drop it in again.'
+          : text === undefined ? 'Couldn’t read this file. Check your connection and try Scan again.'
+          : 'No dated quizzes, tests, projects or assignments were found. Add them by hand on the Homework page.' })
+      );
+      var a0 = el('div', { className: 'actions' });
+      a0.append(close);
+      box.append(a0);
+      return;
+    }
+
+    box.append(
+      el('h2', { textContent: 'Found ' + found.length + ' in ' + f.name }),
+      el('p', { className: 'muted', textContent: 'Fix anything that’s wrong and uncheck what you don’t want, then add them.' })
+    );
+
+    var classField = el('div', { className: 'field' });
+    var classId = 'sylClass' + Date.now() + Math.random().toString(36).slice(2, 6);
+    var classInput = el('input', { id: classId, type: 'text', value: window.SyllabusParse.guessCourse(text) });
+    classInput.setAttribute('list', 'sylClasses');
+    classField.append(el('label', { htmlFor: classId, className: 't', textContent: 'Class' }), classInput);
+    box.append(classField);
+
+    var rows = el('div', { className: 'rv-list' });
+    found.forEach(function (item) {
+      var r = el('div', { className: 'rv' });
+      r.append(
+        el('input', { type: 'checkbox', checked: true, label: 'Include ' + item.name }),
+        el('input', { type: 'text', value: item.name, label: 'Assignment name', className: 'rv-name' }),
+        el('input', { type: 'date', value: item.due, label: 'Due date' }),
+        el('input', { type: 'time', value: item.time, label: 'Due time' })
+      );
+      rows.append(r);
+    });
+    box.append(rows);
+
+    var add = el('button', { type: 'button', className: 'btn', textContent: 'Add to homework' });
+    add.addEventListener('click', function () {
+      var cls = classInput.value.trim();
+      var list = getHomework();
+      var added = 0, skipped = 0;
+      $$('.rv', rows).forEach(function (r) {
+        var inp = $$('input', r);
+        if (!inp[0].checked) return;
+        var name = inp[1].value.trim(), due = inp[2].value;
+        if (!name || !due) { skipped++; return; }
+        var dupe = list.some(function (h) { return h.name === name && h.due === due && (h.class || '') === cls; });
+        if (dupe) { skipped++; return; }
+        list.push({ class: cls, name: name, due: due, time: inp[3].value, info: '', finished: false });
+        added++;
+      });
+      if (!added) { toast(skipped ? 'Nothing new to add' : 'Check at least one item'); return; }
+      writeJSON(localStorage, KEY.homework, list);
+      runGcalAuto();
+      box.remove();
+      toast('Added ' + added + ' to homework' + (skipped ? ', skipped ' + skipped + ' (already added or missing a date)' : ''));
+    });
+    var acts = el('div', { className: 'actions' });
+    acts.append(add, close);
+    box.append(acts);
+  }
+
+  // Suggest existing class names in the Class box
+  (function () {
+    var dl = el('datalist', { id: 'sylClasses' });
+    var classes = readJSON(localStorage, 'classes', []);
+    (Array.isArray(classes) ? classes : []).forEach(function (c) { if (c && c.name) dl.append(el('option', { value: c.name })); });
+    document.body.append(dl);
+  })();
+
+  var drop = $('#sylDrop');
+  $('#sylPick').addEventListener('click', function () { $('#sylFile').click(); });
+  $('#sylFile').addEventListener('change', function (e) { addSyllabi(e.target.files); e.target.value = ''; });
+  drop.addEventListener('dragover', function (e) { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', function () { drop.classList.remove('over'); });
+  drop.addEventListener('drop', function (e) { e.preventDefault(); drop.classList.remove('over'); addSyllabi(e.dataTransfer.files); });
 
   /* Other pages can read the current settings with HWSettings.get() */
   window.HWSettings = { get: loadSettings };

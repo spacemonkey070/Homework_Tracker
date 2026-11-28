@@ -6,7 +6,7 @@
 <title>Settings – HW Tracker</title>
 <script src="../theme.js?v=2"></script>
 <link rel="stylesheet" href="../theme.css?v=2">
-<link rel="stylesheet" href="SettingsStyle.css?v=2">
+<link rel="stylesheet" href="SettingsStyle.css?v=4">
 </head>
 <body>
 <div class="layout">
@@ -22,6 +22,7 @@
     <a href="#homework" data-tab="homework">Homework</a>
     <a href="#canvas" data-tab="canvas">Canvas</a>
     <a href="#calendar" data-tab="calendar">Google Calendar</a>
+    <a href="#syllabi" data-tab="syllabi">Syllabi</a>
     <a href="#data" data-tab="data">Data</a>
   </nav>
 
@@ -136,6 +137,20 @@
       </label>
     </section>
 
+    <!-- Syllabi -->
+    <section id="syllabi" class="card" data-panel hidden>
+      <h1>Syllabi</h1>
+      <p class="muted">Drop in a syllabus and the tracker finds its quizzes, tests, projects and assignments. Check the list, then add them to your homework. Files stay in this browser.</p>
+      <div class="drop" id="sylDrop">
+        <span class="t">Drop syllabus files here</span>
+        <span class="d">PDF, Word, text or images, up to 20 MB each</span>
+        <button type="button" class="btn ghost" id="sylPick">Choose files</button>
+        <input type="file" id="sylFile" multiple hidden accept=".pdf,.doc,.docx,.txt,.rtf,.odt,.png,.jpg,.jpeg">
+      </div>
+      <ul class="syl-list" id="sylList"></ul>
+      <div id="sylReview"></div>
+    </section>
+
     <!-- Data -->
     <section id="data" class="card" data-panel hidden>
       <h1>Data</h1>
@@ -199,6 +214,7 @@
 
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="../GCalSync.js?v=3"></script>
-<script src="SettingsScript.js?v=3"></script>
+<script src="SyllabusParse.js?v=1"></script>
+<script src="SettingsScript.js?v=5"></script>
 </body>
 </html>

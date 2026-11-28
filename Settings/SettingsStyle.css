@@ -331,3 +331,51 @@ dialog p { margin: 0 0 8px; font-size: 15px; }
 .help-steps { margin: 16px 0; padding-left: 22px; }
 .help-steps li { margin-bottom: 10px; line-height: 1.5; font-size: 15px; }
 .help-steps a { color: var(--accent-ink); }
+
+/* Syllabi */
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0 8px;
+  padding: 28px 16px;
+  border: 2px dashed var(--line);
+  border-radius: 12px;
+  text-align: center;
+}
+.drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.syl-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.syl-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line-soft);
+}
+.syl-list li > span { min-width: 0; overflow-wrap: anywhere; }
+.syl-list a { color: var(--accent-ink); font-weight: 500; }
+.syl-btns { display: flex; gap: 8px; flex: none; }
+.review { margin-top: 20px; padding: 20px; border: 1px solid var(--line); border-radius: 12px; }
+.review h2 { margin: 0 0 4px; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.review .field { display: flex; flex-direction: column; gap: 6px; margin: 16px 0 8px; }
+.review input[type="text"],
+.review input[type="date"],
+.review input[type="time"] {
+  font: inherit;
+  font-size: 14px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  min-width: 0;
+}
+.rv { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.rv-name { flex: 1; }
+@media (max-width: 760px) {
+  .rv { flex-wrap: wrap; }
+  .rv-name { flex-basis: calc(100% - 40px); }
+}
