@@ -447,7 +447,10 @@
         del.addEventListener('click', function () {
           confirmDialog('Remove ' + f.name + '?', 'Remove').then(function (ok) {
             if (!ok) return;
-            sylStore('readwrite', function (s) { return s.delete(f.id); }).then(renderSyllabi).then(function () { toast('Removed'); });
+            sylStore('readwrite', function (s) { return s.delete(f.id); }).then(renderSyllabi).then(function () {
+              clearReview(f.name);
+              toast('Removed');
+            });
           });
         });
         var scan = document.createElement('button');
@@ -529,8 +532,15 @@
     return e;
   }
 
+  // Review boxes are matched to their file by name
+  function clearReview(name) {
+    $$('#sylReview .review').forEach(function (b) { if (b.dataset.file === name) b.remove(); });
+  }
+
   async function scanSyllabus(f) {
+    clearReview(f.name); // scanning again replaces the old list
     var box = el('section', { className: 'review' });
+    box.dataset.file = f.name;
     box.append(el('h2', { textContent: 'Scanning ' + f.name + '…' }));
     $('#sylReview').prepend(box);
     var text;

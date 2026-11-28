@@ -15,7 +15,6 @@ Thursday, October 15: Midterm Exam
 Jan 14 Homework 3 due by noon`;
 const r = P.parseSyllabus(txt, today);
 assert.deepStrictEqual(r, [
-  { name: 'Quiz 1', due: '2026-08-25', time: '' },
   { name: 'Project proposal due', due: '2026-09-04', time: '23:59' },
   { name: 'Midterm Exam', due: '2026-10-15', time: '' },
   { name: 'Final exam', due: '2026-12-10', time: '14:00' },

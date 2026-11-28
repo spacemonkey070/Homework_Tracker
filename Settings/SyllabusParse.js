@@ -52,16 +52,14 @@
 
   function parseSyllabus(text, today) {
     today = today || new Date();
-    var items = [], seen = {}, lastDate = null;
+    var items = [], seen = {};
     String(text || '').split(/\r?\n/).forEach(function (raw) {
       var line = raw.replace(/\s+/g, ' ').trim();
       if (!line) return;
+      // Only lines with both a keyword and a date on the same line count
+      if (!KIND.test(line)) return;
       var date = findDate(line, today);
-      var isItem = KIND.test(line);
-      if (date && !isItem) { lastDate = date; return; } // a schedule row heading like "Week 5 - Oct 3"
-      if (!isItem) return;
-      date = date || lastDate;
-      if (!date) return; // keyword with no date, usually grading policy text
+      if (!date) return;
       var time = findTime(line);
       var name = cleanName(line, [date.text, time && time.text]) || line;
       if (/^due$/i.test(name)) return;
