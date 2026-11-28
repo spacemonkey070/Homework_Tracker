@@ -282,7 +282,7 @@ body:has(#schedule-view:not(.hidden)) #schedule-view-btn {
     cursor: pointer;
 }
 
-#save-class-btn { margin-top: 20px; border: 0; background: var(--accent); color: var(--on-accent); }
+#save-class-btn { margin-top: 16px; border: 0; background: var(--accent); color: var(--on-accent); }
 #confirm-delete-btn { border: 0; background: var(--red); color: #fff; }
 #cancel-class-btn,
 #cancel-delete-btn { border: 1px solid var(--border); background: transparent; color: var(--text); }
@@ -290,3 +290,6 @@ body:has(#schedule-view:not(.hidden)) #schedule-view-btn {
 @media (max-width: 680px) {
     body { padding: 24px 14px 50px; }
 }
+
+.form-msg { min-height: 18px; margin: 14px 0 0; color: var(--red); font-size: 13px; }
+.form-msg:empty { min-height: 0; margin: 0; }

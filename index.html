@@ -3,20 +3,25 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Homework Tracker</title>
-    <script src="theme.js?v=2"></script>
-    <link rel="stylesheet" href="theme.css?v=2">
-    <link rel="stylesheet" href="style.css?v=2">
+    <meta name="description" content="Track homework, classes and due dates, with Canvas and Google Calendar sync.">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237c9cf5'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' fill='none' stroke='%230d1a3d' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <title>Homework – HW Tracker</title>
+    <script src="theme.js?v=3"></script>
+    <link rel="stylesheet" href="theme.css?v=3">
+    <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
-    <div id="hamburger">&#9776;</div>
-    <div id="sidebar">
-        <h2>Menu</h2>
-        <button onclick="window.location.href='index.html'">Homework List</button>
-        <button onclick="window.location.href='classes/ClassIndex.html'">Classes</button>
-        <button onclick="window.location.href='Calender/CalenderIndex.html'">Calendar</button>
-        <button onclick="window.location.href='Settings/SettingsIndex.html'">Settings</button>
-    </div>
+    <button id="hamburger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <nav id="sidebar" aria-label="Main" inert>
+        <div class="brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M9 16.5l4.5 4.5L23 11.5" fill="none" stroke="var(--on-accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg> HW Tracker</div>
+        <a href="index.html" aria-current="page">Homework</a>
+        <a href="classes/ClassIndex.html">Classes</a>
+        <a href="Calender/CalenderIndex.html">Calendar</a>
+        <a href="Settings/SettingsIndex.html">Settings</a>
+        <div class="side-legal"><a href="legal/privacy.html">Privacy</a> &middot; <a href="legal/terms.html">Terms</a></div>
+    </nav>
 
     <main class="page">
         <header class="top">
@@ -78,6 +83,13 @@
         </section>
     </main>
 
-    <script src="script.js?v=2"></script>
+    <footer class="site-footer">
+        <span>&copy; 2026 HW Tracker</span>
+        <a href="legal/privacy.html">Privacy Policy</a>
+        <a href="legal/terms.html">Terms of Use</a>
+        <span>Not affiliated with Instructure (Canvas), Google, or any school.</span>
+    </footer>
+
+    <script src="script.js?v=3"></script>
 </body>
 </html>

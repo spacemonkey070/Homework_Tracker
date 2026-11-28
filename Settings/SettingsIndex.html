@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237c9cf5'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' fill='none' stroke='%230d1a3d' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <title>Settings – HW Tracker</title>
-<script src="../theme.js?v=2"></script>
-<link rel="stylesheet" href="../theme.css?v=2">
-<link rel="stylesheet" href="SettingsStyle.css?v=4">
+<script src="../theme.js?v=3"></script>
+<link rel="stylesheet" href="../theme.css?v=3">
+<link rel="stylesheet" href="SettingsStyle.css?v=5">
 </head>
 <body>
 <div class="layout">
@@ -24,6 +25,7 @@
     <a href="#calendar" data-tab="calendar">Google Calendar</a>
     <a href="#syllabi" data-tab="syllabi">Syllabus</a>
     <a href="#data" data-tab="data">Data</a>
+    <div class="nav-legal"><a href="../legal/privacy.html">Privacy</a> &middot; <a href="../legal/terms.html">Terms</a><br>Not affiliated with Instructure (Canvas), Google, or any school.</div>
   </nav>
 
   <main class="main">
@@ -95,7 +97,7 @@
           <input type="password" id="canvas-api-token" autocomplete="off" spellcheck="false" placeholder="Paste your token here">
           <button type="button" class="help-btn" id="tokenHelpBtn" aria-label="How do I get a token?" aria-haspopup="dialog" title="How do I get a token?">?</button>
         </div>
-        <span class="d">Saved in browser.</span>
+        <span class="d">Saved only in this browser. When you sync, it goes through our server to Canvas and is not stored there. <a href="../legal/privacy.html#canvas">Privacy</a></span>
       </div>
       <div class="actions">
         <button type="button" class="btn" id="sync-assignments-btn">Sync assignments</button>
@@ -107,7 +109,7 @@
     <!-- Google Calendar -->
     <section id="calendar" class="card sync-section" data-panel hidden>
       <h1>Google Calendar</h1>
-      <p class="sync-note">Adds your unfinished homework to a "HW Tracker" calendar.</p>
+      <p class="sync-note">Adds your unfinished homework to a "HW Tracker" calendar. HW Tracker can only see and change that one calendar, and the connection goes straight from your browser to Google. <a href="../legal/privacy.html#google">Privacy</a></p>
       <div class="status-line">
         <span class="pill" id="gcalPill">Not connected</span>
         <span class="muted" id="gcalLast"></span>
@@ -141,7 +143,7 @@
     <!-- Syllabi -->
     <section id="syllabi" class="card" data-panel hidden>
       <h1>Syllabus</h1>
-      <p class="muted">Drop in a syllabus and the tracker finds its quizzes, tests, projects and assignments. Check the list, then add them to your homework. Files stay in this browser.</p>
+      <p class="muted">Drop in a syllabus and the tracker finds its quizzes, tests, projects and assignments. Check the list, then add them to your homework. Files are read in this browser and never uploaded.</p>
       <div class="drop" id="sylDrop">
         <span class="t">Drop syllabus files here</span>
         <span class="d">PDF, Word, text or images, up to 20 MB each</span>

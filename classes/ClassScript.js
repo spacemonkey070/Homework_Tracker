@@ -3,6 +3,14 @@ document.addEventListener("DOMContentLoaded", () => {
     // Class names can come from Canvas, so never put them into HTML raw
     const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+    // "14:30" -> "2:30 PM"
+    const formatTime = t => {
+        const m = /^(\d{1,2}):(\d{2})/.exec(t || "");
+        if (!m) return t || "";
+        const h = Number(m[1]);
+        return `${h % 12 || 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
+    };
+
     // View Switching
     const classesViewBtn = document.getElementById("classes-view-btn");
     const scheduleViewBtn = document.getElementById("schedule-view-btn");
@@ -45,6 +53,7 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("class-room").value = "";
         document.getElementById("class-color").value = "#4caf50";
         document.querySelectorAll(".day-checkbox").forEach(cb => cb.checked = false);
+        document.getElementById("class-form-msg").textContent = "";
     }
 
     // Class Storage
@@ -60,7 +69,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const days = Array.from(dayCheckboxes).map(cb => cb.value);
 
         if (!name || days.length === 0 || !time) {
-            console.log("Missing required fields");
+            document.getElementById("class-form-msg").textContent = "Enter a class name, pick at least one day, and set a time.";
             return;
         }
 
@@ -82,19 +91,21 @@ document.addEventListener("DOMContentLoaded", () => {
         classes.forEach((cls, index) => {
             const box = document.createElement("div");
             box.classList.add("class-box");
+            box.style.setProperty("--c", cls.color || "#888888");
 
             // Canvas imports leave days/time/room blank
             box.innerHTML = `
-
-                <div class="class-box-top" style="background:${esc(cls.color)}">
-                    ${esc(cls.name)}
-                    <button class="delete-class-btn">🗑️</button>
+                <div class="class-box-top">
+                    <span class="class-title">${esc(cls.name)}</span>
+                    <button class="delete-class-btn" type="button" aria-label="Delete ${esc(cls.name)}" title="Delete class">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+                    </button>
                 </div>
-                <div class="class-box-content">
-                    <p><strong>Days:</strong> ${esc((cls.days || []).join(", ") || "Not set")}</p>
-                    <p><strong>Time:</strong> ${esc(cls.time || "Not set")}</p>
-                    <p><strong>Room:</strong> ${esc(cls.room || "Not set")}</p>
-                </div>
+                <dl class="class-meta">
+                    <div><dt>Days</dt><dd>${esc((cls.days || []).map(d => d.slice(0, 3)).join(", ") || "Not set")}</dd></div>
+                    <div><dt>Time</dt><dd>${esc(formatTime(cls.time) || "Not set")}</dd></div>
+                    <div><dt>Room</dt><dd>${esc(cls.room || "Not set")}</dd></div>
+                </dl>
             `;
 
             container.appendChild(box);
@@ -125,10 +136,10 @@ document.addEventListener("DOMContentLoaded", () => {
             todaysClasses.forEach(cls => {
                 const classItem = document.createElement("div");
                 classItem.classList.add("week-class-item");
-                classItem.style.background = cls.color;
+                classItem.style.setProperty("--c", cls.color || "#888888");
                 classItem.innerHTML = `
                     <div><strong>${esc(cls.name)}</strong></div>
-                    <div>${esc(cls.time)}</div>
+                    <div>${esc(formatTime(cls.time))}</div>
                     <div>${esc(cls.room)}</div>
                     `;
                 dayBox.appendChild(classItem);
@@ -158,12 +169,5 @@ document.addEventListener("DOMContentLoaded", () => {
     cancelDeleteBtn.addEventListener("click", () => {
         deleteOverlay.classList.add("hidden");
         pendingDeleteIndex = null;
-    });
-// side tab
-    const hamburger = document.getElementById("hamburger");
-    const sidebar = document.getElementById("sidebar");
-
-    hamburger.addEventListener("click", () => {
-        sidebar.classList.toggle("open");
     });
 });

@@ -35,4 +35,24 @@
   });
 
   window.HWTheme = { apply: apply };
+
+  /* Shared slide-out menu (#hamburger + #sidebar) */
+  document.addEventListener('DOMContentLoaded', function () {
+    var btn = document.getElementById('hamburger');
+    var nav = document.getElementById('sidebar');
+    if (!btn || !nav) return;
+    function setOpen(open) {
+      nav.classList.toggle('open', open);
+      btn.setAttribute('aria-expanded', String(open));
+      btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      if (open) nav.removeAttribute('inert'); else nav.setAttribute('inert', ''); // keeps hidden links out of tab order
+    }
+    btn.addEventListener('click', function () { setOpen(!nav.classList.contains('open')); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && nav.classList.contains('open')) { setOpen(false); btn.focus(); }
+    });
+    document.addEventListener('click', function (e) {
+      if (nav.classList.contains('open') && !nav.contains(e.target) && !btn.contains(e.target)) setOpen(false);
+    });
+  });
 })();

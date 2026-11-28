@@ -2,34 +2,36 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Class Tracker</title>
-    <script src="../theme.js?v=2"></script>
-    <link rel="stylesheet" href="../theme.css?v=2">
-    <link rel="stylesheet" href="ClassStyle.css?v=2">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Track homework, classes and due dates, with Canvas and Google Calendar sync.">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237c9cf5'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' fill='none' stroke='%230d1a3d' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <title>Classes – HW Tracker</title>
+    <script src="../theme.js?v=3"></script>
+    <link rel="stylesheet" href="../theme.css?v=3">
+    <link rel="stylesheet" href="ClassStyle.css?v=3">
 </head>
 <body>
 
-    <h1>Class Tracker</h1>
+    <h1>Classes</h1>
 
     <div id="view-switch">
-        <button id="classes-view-btn">Classes</button>
-        <button id="schedule-view-btn">Weekly Schedule</button>
+        <button id="classes-view-btn" type="button">Classes</button>
+        <button id="schedule-view-btn" type="button">Weekly schedule</button>
     </div>
 
 
-    <!-- Add Class Button -->
-    <button id="add-class-btn">Add Class</button>
+    <button id="add-class-btn" type="button">Add class</button>
 
     <div id="form-overlay" class="hidden"></div>
 
-    <div id="add-class-form" class="hidden">
-        <h2>Add Class</h2>
+    <div id="add-class-form" class="hidden" role="dialog" aria-modal="true" aria-labelledby="add-class-title">
+        <h2 id="add-class-title">Add class</h2>
 
-        <label>Class Name:</label>
+        <label for="class-name">Class name</label>
         <input id="class-name" type="text" placeholder="Algebra II">
 
-        <label>Days of Week:</label>
-        <div id="day-select">
+        <label id="days-label">Days</label>
+        <div id="day-select" role="group" aria-labelledby="days-label">
             <label><input type="checkbox" class="day-checkbox" value="Monday"> Mon </label>
             <label><input type="checkbox" class="day-checkbox" value="Tuesday"> Tue </label>
             <label><input type="checkbox" class="day-checkbox" value="Wednesday"> Wed </label>
@@ -38,25 +40,26 @@
             <label><input type="checkbox" class="day-checkbox" value="Saturday"> Sat </label>
     </div>
 
-        <label>Time:</label>
+        <label for="class-time">Time</label>
         <input id="class-time" type="time">
 
-        <label>Room:</label>
+        <label for="class-room">Room</label>
         <input id="class-room" type="text" placeholder="Room 204">
 
-        <label>Color:</label>
+        <label for="class-color">Color</label>
         <input id="class-color" type="color" value="#4caf50">
 
-        <button id="save-class-btn">Save Class</button>
-        <button id="cancel-class-btn">Cancel</button>
+        <p id="class-form-msg" class="form-msg" role="alert"></p>
+        <button id="save-class-btn" type="button">Save class</button>
+        <button id="cancel-class-btn" type="button">Cancel</button>
     </div>
 
     <div id="delete-overlay" class="hidden">
-        <div id="delete-popup">
-            <h3>Delete Class?</h3>
-            <p>Are you sure you want to delete this class?</p>
-            <button id="confirm-delete-btn">Delete</button>
-            <button id="cancel-delete-btn">Cancel</button>
+        <div id="delete-popup" role="alertdialog" aria-modal="true" aria-labelledby="delete-title">
+            <h3 id="delete-title">Delete this class?</h3>
+            <p>Its homework stays on your list.</p>
+            <button id="confirm-delete-btn" type="button">Delete</button>
+            <button id="cancel-delete-btn" type="button">Cancel</button>
         </div>
     </div>
 
@@ -66,21 +69,30 @@
     </div>
 
     <div id="schedule-view" class="hidden">
-        <h2>Weekly Schedule</h2>
+        <h2>Weekly schedule</h2>
         <div id="week-layout"></div>
     </div>
 
-    <div id="hamburger">&#9776;</div>
-    <div id="sidebar">
-        <h2>Menu</h2>
-            <button onclick="window.location.href='../index.html'">Homework List</button>
-            <button onclick="window.location.href='ClassIndex.html'">Classes</button>
-            <button onclick="window.location.href='../Calender/CalenderIndex.html'">Calendar</button>
-            <button onclick="window.location.href='../Settings/SettingsIndex.html'">Settings</button>
+    <button id="hamburger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <nav id="sidebar" aria-label="Main" inert>
+        <div class="brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M9 16.5l4.5 4.5L23 11.5" fill="none" stroke="var(--on-accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg> HW Tracker</div>
+        <a href="../index.html">Homework</a>
+        <a href="../classes/ClassIndex.html" aria-current="page">Classes</a>
+        <a href="../Calender/CalenderIndex.html">Calendar</a>
+        <a href="../Settings/SettingsIndex.html">Settings</a>
+        <div class="side-legal"><a href="../legal/privacy.html">Privacy</a> &middot; <a href="../legal/terms.html">Terms</a></div>
+    </nav>
 
-    </div>
 
+    <footer class="site-footer">
+        <span>&copy; 2026 HW Tracker</span>
+        <a href="../legal/privacy.html">Privacy Policy</a>
+        <a href="../legal/terms.html">Terms of Use</a>
+        <span>Not affiliated with Instructure (Canvas), Google, or any school.</span>
+    </footer>
 
-    <script src="ClassScript.js?v=2"></script>
+    <script src="ClassScript.js?v=3"></script>
 </body>
 </html>

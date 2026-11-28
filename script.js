@@ -293,12 +293,6 @@ function updateProgress() {
         `Week of ${MONTHS[start.getMonth()]} ${start.getDate()} to ${MONTHS[last.getMonth()]} ${last.getDate()}`;
 }
 
-/* ---------- sidebar ---------- */
-const sidebar = document.getElementById("sidebar");
-document.getElementById("hamburger").addEventListener("click", () => {
-    sidebar.classList.toggle("open");
-});
-
 /* ---------- class dropdown ---------- */
 function loadClassesIntoDropdown() {
     const dropdown = document.getElementById("class-input");
