@@ -36,16 +36,22 @@ app.post("/courses", async (req, res) => {  try {
 });
 
 // calling assignments from canvasServices
+// The page sends the student's token as "Authorization: Bearer <token>"
+function bearerToken(req) {
+  const m = String(req.headers.authorization || "").match(/^Bearers+(S+)$/i);
+  return m ? m[1] : "";
+}
+
 app.get("/assignments", async (req, res) => {
   try {
     const assignments =
-      await canvasService.getAssignments();
+      await canvasService.getAssignments(bearerToken(req));
 
     res.json(assignments);
   } catch (err) {
-    console.error(err);
+    console.error(err.message);
 
-    res.status(500).json({
+    res.status(err.status === 401 ? 401 : 500).json({
       error: err.message
     });
   }
@@ -54,7 +60,7 @@ app.get("/assignments", async (req, res) => {
 app.get("/unfinishedHomework", async (req, res) => {
   try {
     const assignments =
-      await canvasService.getAssignments();
+      await canvasService.getAssignments(bearerToken(req));
 
     const unfinished = assignments.filter(
       assignment =>
@@ -64,9 +70,9 @@ app.get("/unfinishedHomework", async (req, res) => {
 
     res.json(unfinished);
   } catch (err) {
-    console.error(err);
+    console.error(err.message);
 
-    res.status(500).json({
+    res.status(err.status === 401 ? 401 : 500).json({
       error: err.message
     });
   }

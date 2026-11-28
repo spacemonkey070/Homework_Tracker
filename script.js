@@ -102,10 +102,15 @@ form.addEventListener("submit", function (e) {
 
 /* ---------- Canvas import ---------- */
 async function loadCanvasHomework() {
+    // token is saved by the Canvas section in Settings
+    const token = localStorage.getItem("canvasApiToken");
+    if (!token) return;
     try {
         const response = await fetch(
-            "https://all-in-1-b8acdzcyhyhxdpen.centralus-01.azurewebsites.net/unfinishedHomework"
+            "https://all-in-1-b8acdzcyhyhxdpen.centralus-01.azurewebsites.net/unfinishedHomework",
+            { headers: { Authorization: "Bearer " + token } }
         );
+        if (!response.ok) throw new Error("Server returned " + response.status);
 
         const assignments = await response.json();
 
