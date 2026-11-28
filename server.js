@@ -1,85 +1,60 @@
-require("dotenv").config();
-
 const express = require("express");
 const cors = require("cors");
-const canvasService = require("./services/canvasService.js");
+const canvasService = require("../Homework_Tracker/services/canvasService");
+
 const app = express();
 
 app.use(express.json());
 app.use(cors());
 
-app.use(cors({
-  origin: "https://spacemonkey070.github.io"
-}));
+require("dotenv").config();
 
-// Reads the Canvas token the site sends: "Authorization: Bearer <token>".
-// (POST /courses can still send it in the JSON body as { token }.)
-function getToken(req) {
-  const header = req.get("Authorization") || "";
-  const match = header.match(/^Bearer\s+(\S+)$/i);
-  if (match) return match[1];
-  return (req.body && typeof req.body.token === "string") ? req.body.token.trim() : "";
-}
-
-function requireToken(req, res, next) {
-  const token = getToken(req);
-  if (!token) {
-    return res.status(401).json({ error: "Missing Canvas token" });
-  }
-  req.canvasToken = token;
-  next();
-}
-
-// Log only the message. Logging the whole error can print request headers,
-// and that would put the user's token in the server logs.
-function sendError(res, err) {
-  console.error(err && err.message ? err.message : "Canvas request failed");
-
-  const status = err && (err.status || (err.response && err.response.status));
-  const message = (err && err.message) || "";
-  const rejected = status === 401 || /\b401\b|unauthori[sz]ed|invalid access token/i.test(message);
-
-  if (rejected) {
-    return res.status(401).json({ error: "Canvas rejected that token" });
-  }
-  res.status(500).json({ error: message || "Something went wrong" });
-}
-
-app.get("/version", (req, res) => {
-    res.send("version-test");
+app.get("/cors-test", (req, res) => {
+    res.json({
+        cors: "working"
+    });
 });
 
+app.get("/version", (req, res) => {
+  res.send("backend version 2");
+});
 
 app.get("/", (req, res) => {
   res.send("Homework Tracker API Online");
 });
 
 // calling courses from canvasServices
-app.post("/courses", requireToken, async (req, res) => {
-  try {
-    const courses = await canvasService.getCourses(req.canvasToken);
-    res.json(courses);
+app.post("/courses", async (req, res) => {  try {
+  const { token } = req.body;
+  const courses = await canvasService.getCourses(token);    res.json(courses);
   } catch (err) {
-    sendError(res, err);
+    console.error(err);
+    res.status(500).json({
+      error: err.message
+    });
   }
 });
 
 // calling assignments from canvasServices
-app.get("/assignments", requireToken, async (req, res) => {
+app.get("/assignments", async (req, res) => {
   try {
     const assignments =
-      await canvasService.getAssignments(req.canvasToken);
+      await canvasService.getAssignments();
 
     res.json(assignments);
   } catch (err) {
-    sendError(res, err);
+    console.error(err);
+
+    res.status(500).json({
+      error: err.message
+    });
   }
 });
 
-app.get("/unfinishedHomework", requireToken, async (req, res) => {
+app.get("/unfinishedHomework", async (req, res) => {
   try {
     const assignments =
-      await canvasService.getAssignments(req.canvasToken);
+      await canvasService.getAssignments();
 
     const unfinished = assignments.filter(
       assignment =>
@@ -89,7 +64,108 @@ app.get("/unfinishedHomework", requireToken, async (req, res) => {
 
     res.json(unfinished);
   } catch (err) {
-    sendError(res, err);
+    console.error(err);
+
+    res.status(500).json({
+      error: err.message
+    });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// BACKUP SYNC: uses the student's Canvas browser session instead of an API token.
+// Browsers can't attach Canvas cookies to a cross-origin request themselves, so the
+// pasted Cookie text is POSTed here and THIS server calls Canvas with it.
+// Never log req.body or the cookie, and never store it.
+// ---------------------------------------------------------------------------
+const CANVAS_BASE =
+  process.env.CANVAS_BASE_URL || "https://lawrencetech.instructure.com"; // fixed host, never from user input
+
+async function canvasGetAll(path, cookie) {
+  let url = CANVAS_BASE + path;
+  const out = [];
+
+  while (url) {
+    const response = await fetch(url, {
+      headers: {
+        Cookie: cookie,
+        Accept: "application/json+canvas-string-ids, application/json"
+      },
+      redirect: "manual"
+    });
+
+    // Expired/invalid sessions come back as 401, 403, or a redirect to the login page
+    if ([301, 302, 303, 307, 308, 401, 403].includes(response.status)) {
+      const err = new Error("SESSION_EXPIRED");
+      err.code = "SESSION_EXPIRED";
+      throw err;
+    }
+    if (!response.ok) {
+      throw new Error("Canvas returned " + response.status);
+    }
+
+    out.push(...(await response.json()));
+
+    // Follow Canvas pagination via the Link header
+    const link = response.headers.get("link") || "";
+    const next = link.split(",").find(p => p.includes('rel="next"'));
+    const match = next && next.match(/<([^>]+)>/);
+    url = match && match[1].startsWith(CANVAS_BASE) ? match[1] : null;
+  }
+
+  return out;
+}
+
+app.post("/unfinishedHomeworkSession", async (req, res) => {
+  const cookie = String((req.body && req.body.cookie) || "").trim();
+
+  if (!cookie || /[\r\n]/.test(cookie) || cookie.length > 8000) {
+    return res.status(400).json({ error: "Missing or invalid cookie text." });
+  }
+
+  try {
+    const courses = await canvasGetAll(
+      "/api/v1/courses?enrollment_state=active&per_page=100",
+      cookie
+    );
+
+    const unfinished = [];
+
+    for (const course of courses) {
+      if (!course.name) continue; // restricted courses come back without a name
+
+      const assignments = await canvasGetAll(
+        `/api/v1/courses/${course.id}/assignments?include[]=submission&order_by=due_at&per_page=100`,
+        cookie
+      );
+
+      for (const a of assignments) {
+        const submitted =
+          !!a.submission &&
+          ["submitted", "graded"].includes(a.submission.workflow_state);
+
+        if (!a.due_at || submitted) continue;
+
+        // Same fields as /unfinishedHomework so the front end can reuse its code
+        unfinished.push({
+          id: a.id,
+          courseName: course.name,
+          title: a.name,
+          dueDate: a.due_at,
+          submitted: false
+        });
+      }
+    }
+
+    res.json(unfinished);
+  } catch (err) {
+    if (err.code === "SESSION_EXPIRED") {
+      return res.status(401).json({
+        error: "Your Canvas session expired. Log in to Canvas again and recopy the cookie."
+      });
+    }
+    console.error("Session sync failed:", err.message); // message only, never the cookie
+    res.status(502).json({ error: "Could not reach Canvas." });
   }
 });
 
