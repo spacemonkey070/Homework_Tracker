@@ -343,6 +343,62 @@
     });
   }
 
+  /* Import Canvas courses into the Classes tab. Canvas has no meeting days or times, so those stay blank. */
+  var COURSES_URL = CANVAS_URL.replace(/\/unfinishedHomework$/, '/courses');
+  var CLASS_COLORS = ['#4caf50', '#2196f3', '#ff9800', '#9c27b0', '#e91e63', '#009688', '#795548', '#607d8b'];
+
+  async function importClasses() {
+    var btn = $('#import-classes-btn');
+    var token = saveToken();
+    if (!token) {
+      setCanvasMsg('Paste your Canvas token first. Tap the ? if you need help getting one.', true);
+      tokenInput.focus();
+      return;
+    }
+    btn.disabled = true;
+    setCanvasMsg('Getting your classes…');
+    try {
+      var response = await fetch(COURSES_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: token })
+      });
+      if (response.status === 401) {
+        setCanvasMsg('Canvas didn’t accept that token. It may have a typo, expired, or been deleted. Tap the ? to make a new one.', true);
+        return;
+      }
+      if (!response.ok) throw new Error('Server returned ' + response.status);
+      var courses = await response.json();
+      if (!Array.isArray(courses)) throw new Error('Unexpected response from the server');
+
+      var classes = readJSON(localStorage, 'classes', []);
+      if (!Array.isArray(classes)) classes = [];
+      var have = {};
+      classes.forEach(function (c) { if (c && c.name) have[c.name.toLowerCase()] = true; });
+      var added = 0;
+      courses.forEach(function (c) {
+        var name = String((c && c.name) || '').trim();
+        if (!name || have[name.toLowerCase()]) return;
+        have[name.toLowerCase()] = true;
+        // name matches courseName on synced homework, so class colors line up
+        classes.push({ name: name, days: [], time: '', room: '', color: CLASS_COLORS[classes.length % CLASS_COLORS.length] });
+        added++;
+      });
+      writeJSON(localStorage, 'classes', classes);
+      var already = courses.length - added;
+      setCanvasMsg(added
+        ? 'Added ' + added + (added === 1 ? ' class' : ' classes') + (already ? ' (' + already + ' already there)' : '') + '. Add days and times on the Classes page.'
+        : 'All ' + courses.length + ' of your Canvas classes are already in your Classes tab.');
+      if (added) toast('Classes imported');
+    } catch (error) {
+      console.error('Class import failed:', error);
+      setCanvasMsg('Unable to get your classes. Check your connection and try again.', true);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  $('#import-classes-btn').addEventListener('click', importClasses);
   $('#sync-assignments-btn').addEventListener('click', syncAssignments);
   window.syncAssignments = syncAssignments;
   window.renderAssignments = renderAssignments;

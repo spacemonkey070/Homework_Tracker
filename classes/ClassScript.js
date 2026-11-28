@@ -1,5 +1,8 @@
 document.addEventListener("DOMContentLoaded", () => {
 
+    // Class names can come from Canvas, so never put them into HTML raw
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
     // View Switching
     const classesViewBtn = document.getElementById("classes-view-btn");
     const scheduleViewBtn = document.getElementById("schedule-view-btn");
@@ -80,16 +83,17 @@ document.addEventListener("DOMContentLoaded", () => {
             const box = document.createElement("div");
             box.classList.add("class-box");
 
+            // Canvas imports leave days/time/room blank
             box.innerHTML = `
 
-                <div class="class-box-top" style="background:${cls.color}">
-                    ${cls.name}
+                <div class="class-box-top" style="background:${esc(cls.color)}">
+                    ${esc(cls.name)}
                     <button class="delete-class-btn">🗑️</button>
                 </div>
                 <div class="class-box-content">
-                    <p><strong>Days:</strong> ${cls.days.join(", ")}</p>
-                    <p><strong>Time:</strong> ${cls.time}</p>
-                    <p><strong>Room:</strong> ${cls.room}</p>
+                    <p><strong>Days:</strong> ${esc((cls.days || []).join(", ") || "Not set")}</p>
+                    <p><strong>Time:</strong> ${esc(cls.time || "Not set")}</p>
+                    <p><strong>Room:</strong> ${esc(cls.room || "Not set")}</p>
                 </div>
             `;
 
@@ -115,17 +119,17 @@ document.addEventListener("DOMContentLoaded", () => {
             dayBox.classList.add("week-day");
             dayBox.innerHTML = `<strong>${day}</strong>`;
             const todaysClasses = classes
-                .filter(cls => cls.days.includes(day))
-                .sort((a,b) => a.time.localeCompare(b.time));
+                .filter(cls => (cls.days || []).includes(day))
+                .sort((a,b) => (a.time || "").localeCompare(b.time || ""));
 
             todaysClasses.forEach(cls => {
                 const classItem = document.createElement("div");
                 classItem.classList.add("week-class-item");
                 classItem.style.background = cls.color;
                 classItem.innerHTML = `
-                    <div><strong>${cls.name}</strong></div>
-                    <div>${cls.time}</div>
-                    <div>${cls.room}</div>
+                    <div><strong>${esc(cls.name)}</strong></div>
+                    <div>${esc(cls.time)}</div>
+                    <div>${esc(cls.room)}</div>
                     `;
                 dayBox.appendChild(classItem);
             })

@@ -28,8 +28,8 @@ app.post("/courses", async (req, res) => {  try {
   const { token } = req.body;
   const courses = await canvasService.getCourses(token);    res.json(courses);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
+    console.error(err.message);
+    res.status(err.status === 401 ? 401 : 500).json({
       error: err.message
     });
   }
