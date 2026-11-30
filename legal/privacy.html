@@ -20,12 +20,13 @@
 
     <main class="legal">
         <h1>Privacy Policy</h1>
-        <p class="updated">Effective November 28, 2026</p>
+        <p class="updated">Effective November 29, 2026</p>
 
         <div class="summary">
             <strong>The short version</strong>
             <ul>
-                <li>Your homework, classes, settings and syllabus files are saved in your own browser, not on our servers.</li>
+                <li>Without an account, everything stays in your own browser. If you sign in, your homework, classes and settings are also saved to your account so they sync across your devices.</li>
+                <li>Syllabus files and your Canvas token always stay in your browser and are never saved to your account.</li>
                 <li>When you sync with Canvas, your Canvas token passes through our server to reach Canvas. We don't store it.</li>
                 <li>Google Calendar sync goes straight from your browser to Google and only touches the calendar HW Tracker creates.</li>
                 <li>No ads, no analytics, no tracking cookies, and we never sell your information.</li>
@@ -33,10 +34,10 @@
         </div>
 
         <h2>Who we are</h2>
-        <p>HW Tracker ("we", "us") is a homework planner run by <span class="fill">Case Coding</span>. Questions about this policy can be sent to <span class="fill">hwtracker@gmail.com</span>.</p>
+        <p>HW Tracker ("we", "us") is a homework planner run by Case Coding. Questions about this policy can be sent to hwtracker@gmail.com.</p>
 
         <h2>Information saved in your browser</h2>
-        <p>HW Tracker keeps the following in your browser's local storage on the device you use. We can't see it, and it doesn't sync between devices.</p>
+        <p>HW Tracker keeps the following in your browser's local storage on the device you use. Unless you sign in to an account (see below), we can't see it and it doesn't sync between devices.</p>
         <ul>
             <li><strong>Homework and classes</strong> you add, import from Canvas, or import from a syllabus.</li>
             <li><strong>Settings</strong>, such as theme and display choices.</li>
@@ -45,6 +46,17 @@
             <li><strong>Google Calendar details</strong>: the ID of the calendar HW Tracker created, when you last synced, and a temporary sign-in token that is cleared when you close the tab.</li>
         </ul>
         <p>You can remove homework and reset settings in Settings &rarr; Data, delete syllabus files in Settings &rarr; Syllabus, or clear this site's data in your browser's settings to remove everything.</p>
+
+        <h2 id="accounts">Accounts</h2>
+        <p>Accounts are optional. If you create one, we store:</p>
+        <ul>
+            <li><strong>Your email address</strong>, used to send you sign-in links and to contact you about your account.</li>
+            <li><strong>Your homework, classes and settings</strong>, so they can sync between your devices.</li>
+            <li><strong>Basic sign-in records</strong>, such as when you signed in and the IP address used, which our sign-in provider keeps for security.</li>
+        </ul>
+        <p>Your Canvas token, syllabus files and Google Calendar details are never saved to your account.</p>
+        <p>Account data is stored with Supabase, our database and sign-in provider, on Amazon Web Services servers. Database rules make sure each account can only reach its own data.</p>
+        <p>We keep account data until you delete it. In Settings &rarr; Account you can delete your synced data at any time. To delete your account completely, including your email address, email us and we'll do it within 30 days. Signing out removes your account data from that browser.</p>
 
         <h2 id="canvas">Canvas</h2>
         <p>If you choose to connect Canvas, you paste a personal access token that you create in your Canvas account. When you sync assignments or import classes, your browser sends that token to our server, which is hosted on Microsoft Azure. The server uses it to request your active courses and assignments from your school's Canvas site and sends the results back to your browser.</p>
@@ -74,13 +86,13 @@
         <p>HW Tracker is an independent tool. It is not provided by, endorsed by, or affiliated with your school, Instructure (the maker of Canvas), or Google. You decide whether to connect your own Canvas or Google account. HW Tracker is not intended for children under 13, and we don't knowingly collect information from them.</p>
 
         <h2>Security</h2>
-        <p>Connections to our server and to Canvas and Google use HTTPS. Treat your Canvas token like a password: anyone with access to your browser profile could use it. If you think it has been exposed, delete it in Canvas and create a new one.</p>
+        <p>Connections to our servers, Supabase, Canvas and Google use HTTPS. Treat your Canvas token like a password: anyone with access to your browser profile could use it. If you think it has been exposed, delete it in Canvas and create a new one.</p>
 
         <h2>Changes to this policy</h2>
         <p>If we change this policy, we'll update the date at the top of this page. If a change affects how your information is handled in an important way, we'll show a notice on the site.</p>
 
         <h2>Contact</h2>
-        <p>Email <span class="fill">hwtracker@gmail.com</span> with any questions or requests.</p>
+        <p>Email hwtracker@gmail.com with any questions or requests.</p>
     </main>
 
     <footer class="site-footer">

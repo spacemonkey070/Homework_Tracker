@@ -689,6 +689,89 @@
   drop.addEventListener('dragleave', function () { drop.classList.remove('over'); });
   drop.addEventListener('drop', function (e) { e.preventDefault(); drop.classList.remove('over'); addSyllabi(e.dataTransfer.files); });
 
+  /* ---------- Account (uses ../sync.js) ---------- */
+  var acct = window.HWAccount;
+  function setAcctMsg(text, isError) {
+    var el = $('#acctMsg');
+    el.textContent = text || '';
+    el.classList.toggle('error', !!isError);
+  }
+
+  function renderAccount() {
+    if (!acct || !acct.available) {
+      $('#acctSend').disabled = true;
+      setAcctMsg('Accounts couldn’t load. Check your connection and refresh the page.', true);
+      return;
+    }
+    var st = acct.state, user = st.user;
+    $('#acctOut').hidden = !!user;
+    $('#acctIn').hidden = !user;
+    if (!user) return;
+    $('#acctWho').textContent = user.email || '';
+    $('#acctSync').textContent =
+      st.status === 'syncing' ? 'Syncing…'
+      : st.status === 'error' ? 'Couldn’t reach your account. Your changes are safe in this browser and will sync when you’re back online.'
+      : st.lastSync ? 'All changes saved to your account. Last synced ' + new Date(st.lastSync).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.'
+      : '';
+    // Just came back from the email link: show this tab
+    try {
+      if (localStorage.getItem('acctPending')) {
+        localStorage.removeItem('acctPending');
+        location.hash = '#account';
+        toast('Signed in');
+      }
+    } catch (e) {}
+  }
+
+  if (acct && acct.available) {
+    acct.on(renderAccount);
+
+    $('#acctForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var email = $('#acctEmail').value.trim();
+      var btn = $('#acctSend');
+      btn.disabled = true;
+      setAcctMsg('Sending…');
+      try {
+        // No #hash here: Supabase adds the sign-in details after it
+        var res = await acct.signIn(email, location.origin + location.pathname);
+        if (res.error) throw res.error;
+        try { localStorage.setItem('acctPending', '1'); } catch (err) {}
+        setAcctMsg('Check ' + email + ' for a sign-in link. It can take a minute, so check spam too.');
+      } catch (err) {
+        console.error('Sign-in email failed:', err);
+        setAcctMsg(err && err.status === 429
+          ? 'Too many sign-in emails were sent. Wait a few minutes and try again.'
+          : 'Couldn’t send the email. Check the address and try again.', true);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('#acctSignOut').addEventListener('click', function () {
+      confirmDialog('Sign out? Your homework, classes, settings and Canvas token will be removed from this browser. They stay saved in your account.', 'Sign out').then(async function (ok) {
+        if (!ok) return;
+        try { await acct.signOut(); } catch (err) { console.error(err); }
+        location.reload();
+      });
+    });
+
+    $('#acctDelete').addEventListener('click', function () {
+      confirmDialog('Delete everything saved in your account? This can’t be undone. This browser keeps its own copy.', 'Delete synced data').then(async function (ok) {
+        if (!ok) return;
+        try {
+          await acct.deleteCloudData();
+          toast('Synced data deleted');
+          setAcctMsg('Your synced data was deleted and you’re signed out.');
+        } catch (err) {
+          console.error('Delete failed:', err);
+          setAcctMsg('Couldn’t delete your data. Check your connection and try again.', true);
+        }
+      });
+    });
+  }
+  renderAccount();
+
   /* Other pages can read the current settings with HWSettings.get() */
   window.HWSettings = { get: loadSettings };
 

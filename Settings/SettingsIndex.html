@@ -19,6 +19,7 @@
     </a>
     <div class="sep"></div>
     <div class="nav-title">Settings</div>
+    <a href="#account" data-tab="account">Account</a>
     <a href="#appearance" data-tab="appearance">Appearance</a>
     <a href="#homework" data-tab="homework">Homework</a>
     <a href="#canvas" data-tab="canvas">Canvas</a>
@@ -29,6 +30,41 @@
   </nav>
 
   <main class="main">
+
+    <!-- Account -->
+    <section id="account" class="card" data-panel hidden>
+      <h1>Account</h1>
+      <p class="muted">Sign in to keep your homework, classes and settings on all your devices. Without an account, everything stays in this browser only.</p>
+
+      <div id="acctOut">
+        <form id="acctForm" class="field">
+          <label for="acctEmail" class="t">Email</label>
+          <div class="token-row">
+            <input type="email" id="acctEmail" autocomplete="email" required placeholder="you@school.edu">
+            <button type="submit" class="btn" id="acctSend">Email me a link</button>
+          </div>
+          <span class="d">No password. We email you a link that signs you in. By signing in, you agree to the <a href="../legal/terms.html">Terms of Use</a> and <a href="../legal/privacy.html">Privacy Policy</a>.</span>
+        </form>
+      </div>
+
+      <div id="acctIn" hidden>
+        <div class="status-line">
+          <span class="pill on">Signed in</span>
+          <span class="muted" id="acctWho"></span>
+        </div>
+        <p class="muted" id="acctSync"></p>
+        <div class="row">
+          <span><span class="t">Sign out</span><span class="d">Removes your homework, classes, settings and Canvas token from this browser. They stay saved in your account.</span></span>
+          <button type="button" class="btn ghost" id="acctSignOut">Sign out</button>
+        </div>
+        <div class="row">
+          <span><span class="t">Delete synced data</span><span class="d">Erases the copy saved in your account and signs you out. This browser keeps its copy.</span></span>
+          <button type="button" class="btn danger" id="acctDelete">Delete</button>
+        </div>
+      </div>
+
+      <p class="msg" id="acctMsg" role="status" aria-live="polite"></p>
+    </section>
 
     <!-- Appearance -->
     <section id="appearance" class="card" data-panel>
@@ -172,7 +208,7 @@
         <button type="button" class="btn ghost" id="resetBtn">Reset</button>
       </div>
       <div class="row">
-        <span><span class="t">Clear all homework</span><span class="d">Removes everything saved in this browser.</span></span>
+        <span><span class="t">Clear all homework</span><span class="d">Removes all homework from this browser, and from your account if you&rsquo;re signed in.</span></span>
         <button type="button" class="btn danger" id="clearBtn">Clear</button>
       </div>
     </section>
@@ -216,8 +252,10 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="../sync.js?v=1"></script>
 <script src="../GCalSync.js?v=3"></script>
 <script src="SyllabusParse.js?v=2"></script>
-<script src="SettingsScript.js?v=7"></script>
+<script src="SettingsScript.js?v=8"></script>
 </body>
 </html>
