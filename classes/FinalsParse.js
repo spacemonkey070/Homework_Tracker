@@ -94,11 +94,12 @@
 
   function parseFinals(text, today) {
     today = today || new Date();
-    var rules = [], ctx = { date: '', day: null, range: null };
+    var rules = [], ctx = { date: '', day: null, range: null, firstDay: null };
 
     String(text || '').split(/\r?\n/).forEach(function (raw) {
       var line = raw.replace(/\s+/g, ' ').trim();
       if (!line) return;
+      if (/\bexample\b|\be\.g\./i.test(line)) return; // sample sentences in the instructions aren't real rows
 
       var codes = [], m;
       CODE.lastIndex = 0;
@@ -115,10 +116,35 @@
         examDay = found.singles[0].day;
       }
 
+      // Catch-all rows: "Courses held before 15:55  Tuesday  Dec 8  07:30-09:20"
+      var cutoff = times.length && /\b(on or after|after|before)\s*$/i.exec(line.slice(0, times[0].start));
+      if (cutoff && !pattern && (date || examDay !== null)) {
+        var fbRange = examRange(times.slice(1), line);
+        if (fbRange) {
+          rules.push({
+            days: [], classTimes: [], codes: [], firstMeeting: false,
+            fallback: /after/i.test(cutoff[1]) ? 'after' : 'before', cutoff: times[0].value,
+            date: date ? date.due : '', day: examDay === null ? '' : DAYS[examDay],
+            start: fbRange.start, end: fbRange.end, line: line
+          });
+        }
+        return;
+      }
+
+      // "1st class meeting: MONDAY" heads rows keyed by the first day a class meets each week
+      if (!pattern && !codes.length && !times.length && found.singles.length === 1 && /\bclass\s+meeting\b/i.test(line)) {
+        ctx = { date: '', day: null, range: null, firstDay: found.singles[0].day };
+        return;
+      }
+      // ...and the rows under it start with the class time: "8:00 or 8:30  Thursday  Dec 10  07:30-09:20"
+      if (!pattern && !codes.length && ctx.firstDay !== null && times.length && /^[\s*•\-]*$/.test(line.slice(0, times[0].start))) {
+        pattern = { days: [ctx.firstDay], start: 0, end: times[0].start, firstMeeting: true };
+      }
+
       // A heading like "Monday, December 14" (maybe with an exam time) applies to the rows under it
       if (!pattern && !codes.length) {
         if (date || examDay !== null) {
-          ctx = { date: date ? date.due : '', day: examDay, range: examRange(times, line) };
+          ctx = { date: date ? date.due : '', day: examDay, range: examRange(times, line), firstDay: null };
         }
         return;
       }
@@ -149,6 +175,8 @@
         days: pattern ? pattern.days : [],
         classTimes: classTimes,
         codes: codes,
+        firstMeeting: !!(pattern && pattern.firstMeeting),
+        fallback: '',
         date: date ? date.due : '',
         day: examDay === null ? '' : DAYS[examDay],
         start: range.start,
@@ -173,7 +201,8 @@
       var best = null;
       rules.forEach(function (r) {
         if (!r.days.length || !r.classTimes.length) return;
-        var exact = r.days.join() === days.join();
+        // "1st class meeting" rows only care about the first day the class meets each week
+        var exact = r.firstMeeting ? r.days[0] === days[0] : r.days.join() === days.join();
         var overlap = r.days[0] === days[0] && days.some(function (d) { return r.days.indexOf(d) >= 0; });
         if (!exact && !overlap) return;
         var diff = Math.min.apply(null, r.classTimes.map(function (ct) { return Math.abs(ct - t); }));
@@ -181,7 +210,13 @@
         var score = (exact ? 1000 : 0) - diff;
         if (!best || score > best.score) best = { rule: r, score: score };
       });
-      return best ? { cls: cls, rule: best.rule, how: 'meeting days and time' } : { cls: cls, rule: null, how: 'no matching row' };
+      if (best) return { cls: cls, rule: best.rule, how: 'meeting days and time' };
+
+      if (days.length === 1 && days[0] === 6) return { cls: cls, rule: null, how: 'saturday' };
+      var fb = rules.filter(function (r) {
+        return r.fallback === 'before' ? t < r.cutoff : r.fallback === 'after' && t >= r.cutoff;
+      })[0];
+      return fb ? { cls: cls, rule: fb, how: 'the rule for other days and times' } : { cls: cls, rule: null, how: 'no matching row' };
     });
   }
 

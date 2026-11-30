@@ -16,7 +16,7 @@ MATH 1213 common final: Saturday, Dec 12, 9:00 AM - 11:00 AM`;
 const r1 = parseFinals(rowStyle, today);
 console.log(r1.map(r => [r.days.join(''), r.classTimes, r.codes, r.date, r.day, r.start, r.end].join(' ')));
 assert.strictEqual(r1.length, 6);
-assert.deepStrictEqual(r1[0], { days: [1, 3, 5], classTimes: [480], codes: [], date: '2026-12-14', day: 'Monday', start: '08:00', end: '10:00', line: r1[0].line });
+assert.deepStrictEqual(r1[0], { days: [1, 3, 5], classTimes: [480], codes: [], firstMeeting: false, fallback: '', date: '2026-12-14', day: 'Monday', start: '08:00', end: '10:00', line: r1[0].line });
 assert.deepStrictEqual(r1[1].classTimes, [540, 570]);
 assert.strictEqual(r1[1].start + '-' + r1[1].end, '10:30-12:30');
 assert.deepStrictEqual(r1[2].days, [2, 4]);

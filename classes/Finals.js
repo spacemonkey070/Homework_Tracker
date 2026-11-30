@@ -96,7 +96,9 @@ document.addEventListener('DOMContentLoaded', function () {
           ? 'Matched by ' + m.how + ': “' + r.line + '”' + (r.date ? '' : ' (the schedule says ' + r.day + ', so pick the date)')
           : m.how === 'needs days and a time'
             ? 'Add this class’s days and time to match it automatically, or enter the final yourself.'
-            : 'No matching row in the schedule. Enter it yourself if this class has a final.';
+            : m.how === 'saturday'
+              ? 'Saturday classes usually have their final at the last class meeting. Enter that date if it applies.'
+              : 'No matching row in the schedule. Enter it yourself if this class has a final.';
         return '<div class="finals-row" style="--c:' + esc(m.cls.color || '#888888') + '">' +
           '<div class="finals-row-name"><strong>' + esc(m.cls.name) + '</strong><span class="hint">' + esc(note) + '</span></div>' +
           '<div class="finals-row-inputs">' +
