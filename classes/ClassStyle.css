@@ -67,21 +67,22 @@ h1 {
     cursor: pointer;
 }
 
-body:has(#classes-view:not(.hidden)) #classes-view-btn,
-body:has(#schedule-view:not(.hidden)) #schedule-view-btn {
+#view-switch button[aria-pressed="true"] {
     background: var(--card);
     color: var(--text);
     box-shadow: 0 1px 2px var(--shadow);
 }
 
 #classes-view,
-#schedule-view {
+#schedule-view,
+#finals-view {
     grid-area: main;
     min-width: 0;
 }
 
 #classes-view h2,
-#schedule-view h2 {
+#schedule-view h2,
+#finals-view h2 {
     margin: 18px 0 10px 2px;
     font-size: 13px;
     font-weight: 600;
@@ -293,3 +294,156 @@ body:has(#schedule-view:not(.hidden)) #schedule-view-btn {
 
 .form-msg { min-height: 18px; margin: 14px 0 0; color: var(--red); font-size: 13px; }
 .form-msg:empty { min-height: 0; margin: 0; }
+
+/* Finals week */
+.hint { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
+
+.finals-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    margin: 18px 0 12px;
+}
+.finals-head h2 { margin: 0 !important; }
+
+.finals-week {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+}
+
+.finals-day {
+    min-height: 160px;
+    padding: 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+.finals-day.free { background: transparent; border-style: dashed; }
+
+.finals-day-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.finals-day-head strong { font-size: 12px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.finals-day-head span { font-size: 13px; color: var(--text-2); }
+
+.finals-exam {
+    --c: #888;
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-left: 3px solid var(--c);
+    border-radius: 6px;
+    background: var(--field);
+    font-size: 13px;
+    line-height: 1.4;
+}
+.finals-time { font-weight: 600; color: var(--text); }
+.finals-class { color: var(--text-2); overflow-wrap: anywhere; }
+.finals-room { color: var(--muted); font-size: 12px; }
+.finals-none { color: var(--muted); font-size: 12px; }
+.finals-missing { margin-top: 12px; }
+
+.finals-import {
+    margin-top: 28px;
+    padding: 20px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+.finals-import h2 { margin: 0 !important; }
+
+.drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin: 16px 0;
+    padding: 24px 16px;
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    text-align: center;
+}
+.drop.over { border-color: var(--accent); background: var(--accent-soft); }
+
+.paste-label { display: block; margin: 4px 0 6px; font-size: 13px; font-weight: 500; color: var(--text-2); }
+
+#finals-paste {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--field);
+    color: var(--text);
+    font: inherit;
+    resize: vertical;
+}
+
+.ghost-btn {
+    height: 38px;
+    margin-top: 10px;
+    padding: 0 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+.ghost-btn:hover { background: var(--field); }
+.drop .ghost-btn, .finals-head .ghost-btn { margin-top: 4px; }
+
+.finals-msg { min-height: 18px; margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+.finals-msg.error { color: var(--red); }
+
+#finals-review:not(:empty) {
+    margin-top: 20px;
+    padding: 20px;
+    background: var(--card);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+}
+#finals-review h2 { margin: 0 !important; }
+
+.finals-row {
+    --c: #888;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px 16px;
+    margin-top: 12px;
+    padding: 10px 0 10px 12px;
+    border-left: 3px solid var(--c);
+    border-top: 1px solid var(--divider);
+}
+.finals-row-name { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.finals-row-inputs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); }
+.finals-row-inputs input {
+    height: 38px;
+    padding: 0 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--field);
+    color: var(--text);
+    font: inherit;
+}
+
+.finals-actions { display: flex; gap: 8px; margin-top: 18px; }
+#finals-save {
+    height: 38px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+.finals-actions .ghost-btn { margin-top: 0; }
+
+@media (max-width: 680px) {
+    .finals-week { grid-template-columns: 1fr; }
+    .finals-day { min-height: 0; }
+}

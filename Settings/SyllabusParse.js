@@ -77,7 +77,7 @@
     return m ? m[1] + m[2] : '';
   }
 
-  var api = { parseSyllabus: parseSyllabus, guessCourse: guessCourse };
+  var api = { parseSyllabus: parseSyllabus, guessCourse: guessCourse, findDate: findDate };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SyllabusParse = api;
 })(this);

@@ -8,15 +8,16 @@
     <title>Classes – HW Tracker</title>
     <script src="../theme.js?v=3"></script>
     <link rel="stylesheet" href="../theme.css?v=3">
-    <link rel="stylesheet" href="ClassStyle.css?v=3">
+    <link rel="stylesheet" href="ClassStyle.css?v=4">
 </head>
 <body>
 
     <h1>Classes</h1>
 
-    <div id="view-switch">
-        <button id="classes-view-btn" type="button">Classes</button>
-        <button id="schedule-view-btn" type="button">Weekly schedule</button>
+    <div id="view-switch" role="group" aria-label="View">
+        <button id="classes-view-btn" type="button" data-view="classes-view" aria-pressed="true">Classes</button>
+        <button id="schedule-view-btn" type="button" data-view="schedule-view" aria-pressed="false">Weekly schedule</button>
+        <button id="finals-view-btn" type="button" data-view="finals-view" aria-pressed="false">Finals week</button>
     </div>
 
 
@@ -73,6 +74,27 @@
         <div id="week-layout"></div>
     </div>
 
+    <div id="finals-view" class="hidden">
+        <div id="finals-overview"></div>
+
+        <section class="finals-import" aria-labelledby="finals-import-title">
+            <h2 id="finals-import-title">Load your finals schedule</h2>
+            <p class="hint">Drop in your school's final exam schedule. HW Tracker matches it to your class days and times (or course codes), then you check the results before saving.</p>
+            <div class="drop" id="finals-drop">
+                <strong>Drop the finals schedule here</strong>
+                <span class="hint">PDF, Word (.docx) or text file</span>
+                <button type="button" class="ghost-btn" id="finals-pick">Choose file</button>
+                <input type="file" id="finals-file" hidden accept=".pdf,.docx,.txt">
+            </div>
+            <label for="finals-paste" class="paste-label">Or paste it from your school's website</label>
+            <textarea id="finals-paste" rows="5" placeholder="MWF 8:00 AM    Monday, Dec 14    8:00 - 10:00 AM"></textarea>
+            <button type="button" class="ghost-btn" id="finals-paste-btn">Find my finals</button>
+            <p class="finals-msg" id="finals-msg" role="status" aria-live="polite"></p>
+        </section>
+
+        <div id="finals-review"></div>
+    </div>
+
     <button id="hamburger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
     </button>
@@ -95,6 +117,10 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="../sync.js?v=1"></script>
-    <script src="ClassScript.js?v=3"></script>
+    <script src="ClassScript.js?v=4"></script>
+    <script src="../fileText.js?v=1"></script>
+    <script src="../Settings/SyllabusParse.js?v=3"></script>
+    <script src="FinalsParse.js?v=1"></script>
+    <script src="Finals.js?v=1"></script>
 </body>
 </html>

@@ -11,23 +11,16 @@ document.addEventListener("DOMContentLoaded", () => {
         return `${h % 12 || 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
     };
 
-    // View Switching
-    const classesViewBtn = document.getElementById("classes-view-btn");
-    const scheduleViewBtn = document.getElementById("schedule-view-btn");
-
-    const classesView = document.getElementById("classes-view");
-    const scheduleView = document.getElementById("schedule-view");
-
-    classesViewBtn.addEventListener("click", () => {
-        classesView.classList.remove("hidden");
-        scheduleView.classList.add("hidden");
-    }); 
-
-    scheduleViewBtn.addEventListener("click", () => {
-        classesView.classList.add("hidden");
-        scheduleView.classList.remove("hidden");
-        renderWeek();
-    });
+    // View Switching: each button's data-view names the section it shows
+    const viewBtns = document.querySelectorAll("#view-switch [data-view]");
+    viewBtns.forEach(btn => btn.addEventListener("click", () => {
+        viewBtns.forEach(b => {
+            const show = b === btn;
+            document.getElementById(b.dataset.view).classList.toggle("hidden", !show);
+            b.setAttribute("aria-pressed", String(show));
+        });
+        if (btn.dataset.view === "schedule-view") renderWeek();
+    }));
 
     // Popup + Form
     const addBtn = document.getElementById("add-class-btn");
@@ -105,6 +98,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     <div><dt>Days</dt><dd>${esc((cls.days || []).map(d => d.slice(0, 3)).join(", ") || "Not set")}</dd></div>
                     <div><dt>Time</dt><dd>${esc(formatTime(cls.time) || "Not set")}</dd></div>
                     <div><dt>Room</dt><dd>${esc(cls.room || "Not set")}</dd></div>
+                    ${cls.final && cls.final.date ? `<div><dt>Final</dt><dd>${esc(new Date(cls.final.date + "T12:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }))}, ${esc(formatTime(cls.final.start))}</dd></div>` : ""}
                 </dl>
             `;
 
@@ -148,6 +142,18 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
     renderWeek();
+
+    // Finals.js edits the same list, so a class saved here never drops its final (and the reverse)
+    window.HWClasses = {
+        list: classes,
+        save() {
+            localStorage.setItem("classes", JSON.stringify(classes));
+            renderClasses();
+            renderWeek();
+        },
+        esc,
+        formatTime
+    };
 
     let pendingDeleteIndex = null;
 
