@@ -438,7 +438,7 @@
     pill.classList.toggle('on', live);
     var last = Number(localStorage.getItem(KEY.gcalLast));
     var lastText = last
-      ? 'Last synced ' + new Date(last).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+      ? 'Last synced ' + new Date(last).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })
       : '';
     $('#gcalLast').textContent = gcalIsCurrent()
       ? lastText
@@ -672,7 +672,7 @@
     $('#acctSync').textContent =
       st.status === 'syncing' ? 'Syncing…'
       : st.status === 'error' ? 'Couldn’t reach your account. Your changes are safe in this browser and will sync when you’re back online.'
-      : st.lastSync ? 'All changes saved to your account. Last synced ' + new Date(st.lastSync).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.'
+      : st.lastSync ? 'All changes saved to your account. Last synced ' + new Date(st.lastSync).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true }) + '.'
       : '';
     // Just came back from the email link: show this tab
     try {

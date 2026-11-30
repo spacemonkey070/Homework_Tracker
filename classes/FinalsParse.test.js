@@ -40,6 +40,19 @@ assert.deepStrictEqual([r2[0].days, r2[0].classTimes, r2[0].date, r2[0].start, r
 assert.deepStrictEqual([r2[1].days, r2[1].classTimes, r2[1].start, r2[1].end], [[2, 4], [750], '13:00', '15:00']);
 assert.deepStrictEqual([r2[2].date, r2[2].classTimes, r2[2].start, r2[2].end], ['2026-12-15', [690], '11:00', '13:00']);
 
+// 24-hour / military times
+const military = `MWF 0800-0850 | Monday, Dec 14 | 0800-1000
+TR 13:00 | Tuesday, Dec 15 | 13:30 - 15:30
+MW 1400 hrs | Wednesday, Dec 16 | 1400 hrs - 1600 hrs
+MATH 1213 final: Thursday, Dec 17, 06:00 - 08:00`;
+const r3 = parseFinals(military, today);
+console.log(r3.map(r => [r.days.join(''), r.classTimes, r.codes, r.start, r.end].join(' ')));
+assert.strictEqual(r3.length, 4);
+assert.deepStrictEqual([r3[0].classTimes, r3[0].start, r3[0].end], [[480], '08:00', '10:00']); // 0850 is the class end
+assert.deepStrictEqual([r3[1].classTimes, r3[1].start, r3[1].end], [[780], '13:30', '15:30']);
+assert.deepStrictEqual([r3[2].classTimes, r3[2].start, r3[2].end], [[840], '14:00', '16:00']);
+assert.deepStrictEqual([r3[3].codes, r3[3].start, r3[3].end], [['MATH1213'], '06:00', '08:00']); // 06:00 stays morning; 1213 isn't a time
+
 // Matching
 const classes = [
   { name: 'MATH 1213 Calculus', days: ['Monday', 'Wednesday', 'Friday'], time: '08:00' },

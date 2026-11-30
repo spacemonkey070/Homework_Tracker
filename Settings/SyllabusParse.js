@@ -8,6 +8,8 @@
   var KIND = /\b(quiz(?:zes)?|tests?|exams?|midterms?|finals?|projects?|assignments?|homework|hw\s?#?\d*|labs?|papers?|essays?|presentations?|reports?|due)\b/i;
   var WEEKDAY = /\b(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(day|nesday|sday|urday|rsday)?\b\.?,?/gi;
   var TIME = /\b(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\.?(?![a-z])|\b(noon|midnight)\b/i;
+  // 24-hour: "23:59", "08:00" (leading zero), or "1700 hrs". A plain "11:59" could be AM or PM, so it's skipped.
+  var TIME_24 = /\b(?:(1[3-9]|2[0-3]|0\d):([0-5]\d)(?!\d)|([01]\d|2[0-3])([0-5]\d)\s*h(?:ou)?rs?\b)/i;
 
   var DATES = [
     { re: /\b(\d{4})-(\d{1,2})-(\d{1,2})\b/, get: function (m) { return [m[1], m[2] - 1, m[3]]; } },
@@ -36,7 +38,10 @@
 
   function findTime(line) {
     var m = line.match(TIME);
-    if (!m) return null;
+    if (!m) {
+      var t = line.match(TIME_24);
+      return t ? { time: pad(Number(t[1] || t[3])) + ':' + (t[2] || t[4]), text: t[0] } : null;
+    }
     if (m[4]) return { time: m[4].toLowerCase() === 'noon' ? '12:00' : '23:59', text: m[0] };
     var h = Number(m[1]) % 12 + (m[3].toLowerCase() === 'p' ? 12 : 0);
     if (Number(m[1]) > 12) return null;

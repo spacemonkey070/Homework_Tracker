@@ -14,8 +14,10 @@
   var LETTER_TOKEN = /Th|Tu|Sa|Su|M|T|W|R|F|S|U/g;
   var FULL_DAY = /\b(sun|mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?)(?:day)?s?\b\.?/gi;
   var DAY_JOIN = /^[\s\/,&+\-]*(?:and)?[\s\/,&+\-]*$/i;
-  var TIME = /\b(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s?m\.?(?![a-z])|\b(\d{1,2}):(\d{2})(?!\d)|\bnoon\b/gi;
-  var RANGE_JOIN = /^\s*(?:-|–|—|to)\s*$/i;
+  // 12-hour with AM/PM | HH:MM | noon | military "0800-1000" or "1400 hrs".
+  // Military needs a range or "hrs" so years and course numbers ("MATH 1213") don't count as times.
+  var TIME = /\b(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s?m\.?(?![a-z])|\b(\d{1,2}):(\d{2})(?!\d)|\bnoon\b|\b([01]\d|2[0-3])([0-5]\d)(?=\s*(?:-|–|—|to)\s*(?:[01]\d|2[0-3])[0-5]\d\b|\s*h(?:ou)?rs?\b)|(?<=\b(?:[01]\d|2[0-3])[0-5]\d(?:\s*h(?:ou)?rs?)?\s*(?:-|–|—|to)\s*)([01]\d|2[0-3])([0-5]\d)\b(?:\s*h(?:ou)?rs?\b)?/gi;
+  var RANGE_JOIN = /^\s*(?:h(?:ou)?rs?)?\s*(?:-|–|—|to)\s*$/i; // also "0800 hrs - 1000 hrs"
   var CODE = /\b([A-Z]{2,4})\s?-?(\d{4}|\d{3})\b/g;
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -31,22 +33,27 @@
     var out = [], m;
     TIME.lastIndex = 0;
     while ((m = TIME.exec(line))) {
-      var h, min, mer = null;
+      var h, min, mer = null, h24 = false;
       if (/noon/i.test(m[0])) { h = 12; min = 0; mer = 'p'; }
       else if (m[3]) { h = Number(m[1]); min = Number(m[2] || 0); mer = m[3].toLowerCase(); }
-      else { h = Number(m[4]); min = Number(m[5]); }
+      else if (m[4] !== undefined) {
+        h = Number(m[4]); min = Number(m[5]);
+        h24 = h > 12 || (m[4].length === 2 && m[4][0] === '0'); // "13:00" and "06:00" are 24-hour
+      }
+      else if (m[6] !== undefined) { h = Number(m[6]); min = Number(m[7]); h24 = true; }
+      else { h = Number(m[8]); min = Number(m[9]); h24 = true; }
       if (h > 23 || min > 59) continue;
-      out.push({ h: h, min: min, mer: mer, start: m.index, end: m.index + m[0].length });
+      out.push({ h: h, min: min, mer: mer, h24: h24, start: m.index, end: m.index + m[0].length });
     }
     // "7:00-9:00 PM": the first time takes PM too, unless that would put it after the second ("11:00-1:00 PM")
     for (var i = 0; i < out.length - 1; i++) {
       var a = out[i], b = out[i + 1];
-      if (!a.mer && b.mer && RANGE_JOIN.test(line.slice(a.end, b.start)) && a.h % 12 <= b.h % 12) a.mer = b.mer;
+      if (!a.mer && !a.h24 && b.mer && RANGE_JOIN.test(line.slice(a.end, b.start)) && a.h % 12 <= b.h % 12) a.mer = b.mer;
     }
     out.forEach(function (t) {
       var h = t.h;
       if (t.mer) h = h % 12 + (t.mer === 'p' ? 12 : 0);
-      else if (h >= 1 && h <= 6) h += 12; // no AM/PM: assume normal class hours, 7 AM to 6 PM
+      else if (!t.h24 && h >= 1 && h <= 6) h += 12; // no AM/PM: assume normal class hours, 7 AM to 6 PM
       t.value = h * 60 + t.min;
     });
     return out;

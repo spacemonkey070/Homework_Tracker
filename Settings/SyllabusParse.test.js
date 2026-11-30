@@ -21,4 +21,12 @@ assert.deepStrictEqual(r, [
   { name: 'Homework 3 due', due: '2027-01-14', time: '12:00' },
 ]);
 assert.strictEqual(P.guessCourse(txt), 'MGT2203');
+
+// 24-hour due times
+const mil = P.parseSyllabus(`Oct 2 Lab report due 23:59
+Oct 9 Essay due 1700 hrs
+Oct 16 Quiz 3 at 08:30
+Oct 23 Project due 11:59`, today);
+assert.deepStrictEqual(mil.map(i => i.time), ['23:59', '17:00', '08:30', '']); // plain 11:59 is ambiguous
+assert.deepStrictEqual(mil.map(i => i.name), ['Lab report due', 'Essay due', 'Quiz 3', 'Project due 11:59']);
 console.log('ok');
