@@ -19,7 +19,35 @@ app.get("/version", (req, res) => {
   res.send("backend version 2");
 });
 
-app.get("/", (req, res) => {
+// ---------------------------------------------------------------------------
+// WEBSITE: serves the HTML/CSS/JS pages from this folder.
+// The deploy uploads the whole folder, so only the site's own files are public;
+// server code, services/, node_modules, .git, package files and tests never are.
+// ---------------------------------------------------------------------------
+const PUBLIC_FILES = new Set([
+  "index.html", "style.css", "theme.css", "theme.js", "script.js",
+  "GCalSync.js", "sync.js", "fileText.js"
+]);
+const PUBLIC_DIRS = new Set(["classes", "Calender", "Settings", "legal", "Theme"]);
+const serveSite = express.static(__dirname, { index: "index.html", dotfiles: "deny", redirect: false });
+
+function isPublicPath(urlPath) {
+  let p;
+  try { p = decodeURIComponent(urlPath); } catch (e) { return false; }
+  // No "..", ".", backslashes or empty segments, so a path can't step outside an allowed folder
+  if (p.includes("\\") || /(^|\/)\.{1,2}(\/|$)/.test(p) || p.includes("//")) return false;
+  p = p.replace(/^\//, "");
+  if (p === "" || PUBLIC_FILES.has(p)) return true;
+  const parts = p.split("/");
+  return parts.length > 1 && PUBLIC_DIRS.has(parts[0]) && !/\.test\.js$/i.test(p);
+}
+
+app.use((req, res, next) => {
+  if ((req.method === "GET" || req.method === "HEAD") && isPublicPath(req.path)) return serveSite(req, res, next);
+  next();
+});
+
+app.get("/health", (req, res) => {
   res.send("Homework Tracker API Online");
 });
 
