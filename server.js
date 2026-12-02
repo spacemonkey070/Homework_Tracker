@@ -66,7 +66,7 @@ app.post("/courses", async (req, res) => {  try {
 // calling assignments from canvasServices
 // The page sends the student's token as "Authorization: Bearer <token>"
 function bearerToken(req) {
-  const m = String(req.headers.authorization || "").match(/^Bearers+(S+)$/i);
+  const m = String(req.headers.authorization || "").match(/^Bearer\s+(\S+)$/i);
   return m ? m[1] : "";
 }
 
