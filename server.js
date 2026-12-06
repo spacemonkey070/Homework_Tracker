@@ -1,6 +1,6 @@
 const express = require("express");
 const cors = require("cors");
-const canvasService = require("../Homework_Tracker/services/canvasService");
+const canvasService = require("./services/canvasService"); // relative to this file: on Azure the folder is wwwroot
 
 const app = express();
 

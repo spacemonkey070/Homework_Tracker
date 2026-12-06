@@ -14,7 +14,7 @@ function authHeaders(token) {
 // follows Canvas pagination via the Link header
 async function canvasFetchAll(path, token) {
   const headers = authHeaders(token);
-  let url = `${process.env.CANVAS_URL}${path}`;
+  let url = `${process.env.CANVAS_URL || "https://lawrencetech.instructure.com"}${path}`;
   const results = [];
 
   while (url) {
