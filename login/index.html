@@ -30,21 +30,36 @@
         .msg.error { color: var(--red); }
         .fine { margin: 22px 0 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
         .fine a, .back { color: var(--accent-ink); }
-        .back { display: inline-block; margin-top: 18px; font-size: 14px; }
+        [hidden] { display: none !important; }
+        #password-label { margin-top: 14px; }
+        .hint { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+        .show { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-weight: 400; font-size: 14px; }
+        .show input { width: auto; min-height: 0; }
+        .links { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+        .link { width: auto; min-height: 44px; margin: 0; padding: 0; background: none; color: var(--accent-ink); font-weight: 500; }
     </style>
 </head>
 <body>
     <main class="login">
         <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M9 16.5l4.5 4.5L23 11.5" fill="none" stroke="var(--on-accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg> HW Tracker</div>
 
+        <!-- One form for sign in, create account, forgot password and set new password; the script switches modes -->
         <section id="signed-out">
-            <h1>Sign in</h1>
-            <p class="muted">Enter your email and we'll send you a sign-in link. No password needed. New here? The same link creates your account.</p>
-            <form id="login-form">
-                <label for="login-email">Email</label>
+            <h1 id="login-title">Sign in</h1>
+            <p class="muted" id="login-intro">Welcome back. Sign in to sync your homework across your devices.</p>
+            <form id="login-form" novalidate>
+                <label for="login-email" id="email-label">Email</label>
                 <input type="email" id="login-email" autocomplete="email" required placeholder="you@school.edu">
-                <button type="submit" id="login-send">Email me a sign-in link</button>
+                <label for="login-password" id="password-label">Password</label>
+                <input type="password" id="login-password" autocomplete="current-password" required minlength="8">
+                <p class="hint" id="password-hint" hidden>At least 8 characters.</p>
+                <label class="show"><input type="checkbox" id="login-show"> Show password</label>
+                <button type="submit" id="login-send">Sign in</button>
             </form>
+            <div class="links">
+                <button type="button" class="link" id="to-forgot">Forgot password?</button>
+                <button type="button" class="link" id="to-switch">Create an account</button>
+            </div>
         </section>
 
         <section id="signed-in" hidden>
@@ -56,11 +71,10 @@
 
         <p class="msg" id="login-msg" role="status" aria-live="polite"></p>
         <p class="fine">By signing in you agree to the <a href="../legal/terms.html">Terms</a> and <a href="../legal/privacy.html#accounts">Privacy Policy</a>.</p>
-        <a class="back" href="../index.html">Continue without an account</a>
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script src="../sync.js?v=2"></script>
+    <script src="../sync.js?v=3"></script>
     <script>
     (function () {
         'use strict';
@@ -74,13 +88,50 @@
             return;
         }
 
+        var HERE = location.origin + location.pathname; // email links come back here (no #hash: Supabase adds its own)
+        var MODES = {
+            signin:  { title: 'Sign in', intro: 'Welcome back. Sign in to sync your homework across your devices.',
+                       btn: 'Sign in', email: true, pw: 'current-password', other: 'Create an account', forgot: true },
+            signup:  { title: 'Create your account', intro: 'Save your homework, classes and settings to your account so they sync across your devices.',
+                       btn: 'Create account', email: true, pw: 'new-password', other: 'I already have an account' },
+            forgot:  { title: 'Reset your password', intro: 'Enter your email and we’ll send you a link to set a new password. Signed up with an email link before? Use this to add a password.',
+                       btn: 'Email me a reset link', email: true, pw: '', other: 'Back to sign in' },
+            newpass: { title: 'Set a new password', intro: 'Choose a new password for your account.',
+                       btn: 'Save new password', email: false, pw: 'new-password', other: '' }
+        };
+        var mode = 'signin';
+
+        function setMode(m) {
+            mode = m;
+            var c = MODES[m];
+            $('login-title').textContent = c.title;
+            $('login-intro').textContent = c.intro;
+            $('login-send').textContent = c.btn;
+            $('email-label').hidden = $('login-email').hidden = !c.email;
+            $('password-label').hidden = $('login-password').hidden = $('login-show').parentNode.hidden = !c.pw;
+            $('login-password').autocomplete = c.pw || 'off';
+            $('login-password').value = '';
+            $('password-hint').hidden = c.pw !== 'new-password';
+            $('to-forgot').hidden = !c.forgot;
+            $('to-switch').hidden = !c.other;
+            $('to-switch').textContent = c.other;
+            msg('');
+        }
+
         function render() {
             var user = acct.state.user;
+            // Arrived from a reset-password email: signed in, but must choose a password first
+            if (user && acct.state.recovering) {
+                $('signed-out').hidden = false;
+                $('signed-in').hidden = true;
+                if (mode !== 'newpass') setMode('newpass');
+                return;
+            }
             $('signed-out').hidden = !!user;
             $('signed-in').hidden = !user;
             if (!user) return;
             $('login-who').textContent = user.email || '';
-            // Back from the email link: go straight to the tracker
+            // Back from the confirm-email link: go straight to the tracker
             try {
                 if (localStorage.getItem('acctPending')) {
                     localStorage.removeItem('acctPending');
@@ -88,28 +139,72 @@
                 }
             } catch (e) {}
         }
-        acct.on(render);
-        render();
+
+        function friendly(err) {
+            var t = (err && err.message) || '';
+            if (/invalid login credentials/i.test(t)) return 'Wrong email or password.';
+            if (/not confirmed/i.test(t)) return 'Confirm your email first. Open the link we sent you, then sign in.';
+            if (/already registered|already exists/i.test(t)) return 'An account with that email already exists. Sign in instead.';
+            if (/rate|too many|security purposes/i.test(t)) return 'Too many tries. Wait a few minutes and try again.';
+            if (/password/i.test(t)) return t; // Supabase's password-rule messages are already readable
+            return 'Something went wrong. Check your connection and try again.';
+        }
+
+        $('to-forgot').addEventListener('click', function () { setMode('forgot'); });
+        $('to-switch').addEventListener('click', function () { setMode(mode === 'signin' ? 'signup' : 'signin'); });
+        $('login-show').addEventListener('change', function () { $('login-password').type = this.checked ? 'text' : 'password'; });
 
         $('login-form').addEventListener('submit', async function (e) {
             e.preventDefault();
+            var c = MODES[mode];
             var email = $('login-email').value.trim();
+            var password = $('login-password').value;
+            if (c.email && !/^\S+@\S+\.\S+$/.test(email)) { msg('Enter your email address.', true); $('login-email').focus(); return; }
+            if (c.pw && !password) { msg('Enter your password.', true); $('login-password').focus(); return; }
+            if (c.pw === 'new-password' && password.length < 8) { msg('Use at least 8 characters for your password.', true); $('login-password').focus(); return; }
+
             var btn = $('login-send');
             btn.disabled = true;
-            msg('Sending…');
+            msg(mode === 'forgot' ? 'Sending…' : 'One moment…');
             try {
-                // No #hash here: Supabase adds the sign-in details after it
-                var res = await acct.signIn(email, location.origin + location.pathname);
-                if (res.error) throw res.error;
-                try { localStorage.setItem('acctPending', '1'); } catch (err) {}
-                msg('Check ' + email + ' for a sign-in link. It can take a minute, so check spam too.');
+                var res;
+                if (mode === 'signin') {
+                    res = await acct.signInPassword(email, password);
+                    if (res.error) throw res.error;
+                    location.replace('../index.html');
+                } else if (mode === 'signup') {
+                    res = await acct.signUp(email, password, HERE);
+                    if (res.error) throw res.error;
+                    // Supabase hides whether an email is taken by returning a user with no identities
+                    if (res.data.user && res.data.user.identities && !res.data.user.identities.length) {
+                        msg('An account with that email already exists. Sign in instead.', true);
+                    } else if (res.data.session) {
+                        location.replace('../index.html');
+                    } else {
+                        try { localStorage.setItem('acctPending', '1'); } catch (err) {}
+                        msg('Almost done. Check ' + email + ' for a link to confirm your account. Check spam too.');
+                    }
+                } else if (mode === 'forgot') {
+                    res = await acct.resetPassword(email, HERE);
+                    if (res.error) throw res.error;
+                    msg('If there’s an account for ' + email + ', we sent a link to reset the password. Check spam too.');
+                } else {
+                    res = await acct.setPassword(password);
+                    if (res.error) throw res.error;
+                    msg('Password saved.');
+                    location.replace('../index.html');
+                }
             } catch (err) {
-                console.error('Sign-in email failed:', err.message);
-                msg(/rate|too many/i.test(err.message || '') ? 'Too many sign-in emails. Wait a few minutes and try again.' : 'Couldn’t send the email. Check the address and try again.', true);
+                console.error('Sign-in failed:', err.message);
+                msg(friendly(err), true);
             } finally {
                 btn.disabled = false;
             }
         });
+
+        acct.on(render);
+        setMode('signin');
+        render();
 
         $('login-out').addEventListener('click', async function () {
             this.disabled = true;

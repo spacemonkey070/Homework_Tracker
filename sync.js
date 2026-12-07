@@ -119,6 +119,7 @@
   });
 
   client.auth.onAuthStateChange(function (event, session) {
+    if (event === 'PASSWORD_RECOVERY') state.recovering = true; // arrived from a reset-password email
     var was = state.user && state.user.id;
     state.user = session ? session.user : null;
     if (!state.user) { setStatus('signed-out'); return; }
@@ -154,6 +155,21 @@
     syncNow: syncNow,
     signIn: function (email, redirectTo) {
       return client.auth.signInWithOtp({ email: email, options: { emailRedirectTo: redirectTo } });
+    },
+    // Passwords go to Supabase over HTTPS, which stores only a bcrypt hash. Never hash or store them here.
+    signInPassword: function (email, password) {
+      return client.auth.signInWithPassword({ email: email, password: password });
+    },
+    signUp: function (email, password, redirectTo) {
+      return client.auth.signUp({ email: email, password: password, options: { emailRedirectTo: redirectTo } });
+    },
+    resetPassword: function (email, redirectTo) {
+      return client.auth.resetPasswordForEmail(email, { redirectTo: redirectTo });
+    },
+    setPassword: async function (password) {
+      var res = await client.auth.updateUser({ password: password });
+      if (!res.error) state.recovering = false;
+      return res;
     },
     signOut: signOut,
     deleteCloudData: deleteCloudData
