@@ -398,6 +398,82 @@
     }
   }
 
+  /* Canvas calendar feed (.ics): adds upcoming assignments that aren't in the tracker yet */
+  var ICS_URL = CANVAS_URL.replace(/\/unfinishedHomework$/, '/ics');
+  var ICS_KEY = 'canvasIcsUrl';
+  var icsInput = $('#canvas-ics-url');
+  try { icsInput.value = localStorage.getItem(ICS_KEY) || ''; } catch (e) {}
+
+  function setIcsMsg(text, isError) {
+    var el = $('#icsMsg');
+    el.textContent = text || '';
+    el.classList.toggle('error', !!isError);
+  }
+
+  function addFromIcs(text, source) {
+    var items = window.IcsParse.parseIcs(text);
+    if (!items.length) { setIcsMsg('No assignments found in ' + source + '. Make sure it’s your Canvas calendar feed.', true); return; }
+    var now = new Date();
+    var today = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    var list = getHomework();
+    var key = function (name, due) { return String(name).trim().toLowerCase() + '|' + due; };
+    var haveId = {}, haveName = {};
+    list.forEach(function (h) { if (h.canvasID != null) haveId[h.canvasID] = true; haveName[key(h.name, h.due)] = true; });
+    var added = 0, already = 0, past = 0;
+    items.forEach(function (a) {
+      // The feed can't say what was turned in, so past-due work is left out
+      if (a.due < today) { past++; return; }
+      if (haveId[a.canvasID] || haveName[key(a.name, a.due)]) { already++; return; }
+      haveId[a.canvasID] = haveName[key(a.name, a.due)] = true;
+      list.push({ canvasID: a.canvasID, class: a.class, name: a.name, due: a.due, time: a.time, info: '', finished: false });
+      added++;
+    });
+    if (added) {
+      writeJSON(localStorage, KEY.homework, list);
+      updateCount();
+      runGcalAuto();
+      toast('Added ' + added + ' to homework');
+    }
+    setIcsMsg((added ? 'Added ' + added + (added === 1 ? ' assignment' : ' assignments') : 'Nothing new to add') +
+      (already ? '. ' + already + ' already in your homework' : '') +
+      (past ? '. Skipped ' + past + ' past due' : '') + '.');
+  }
+
+  $('#ics-import-btn').addEventListener('click', async function () {
+    var btn = this, url = icsInput.value.trim();
+    if (!url) { setIcsMsg('Paste your Canvas calendar feed link first, or use an .ics file.', true); icsInput.focus(); return; }
+    if (!/^https:\/\/[^/]+\/feeds\/calendars\/[^/]+\.ics$/i.test(url)) {
+      setIcsMsg('That doesn’t look like a Canvas feed link. It should end in .ics and contain /feeds/calendars/.', true);
+      return;
+    }
+    try { localStorage.setItem(ICS_KEY, url); } catch (e) {}
+    btn.disabled = true;
+    setIcsMsg('Reading your Canvas calendar…');
+    try {
+      var response = await fetch(ICS_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: url }) });
+      if (response.status === 400 || response.status === 404) {
+        setIcsMsg('Canvas didn’t accept that link. Copy it again from Calendar → Calendar Feed.', true);
+        return;
+      }
+      if (!response.ok) throw new Error('Server returned ' + response.status);
+      addFromIcs(await response.text(), 'your feed');
+    } catch (error) {
+      console.error('Calendar feed import failed:', error.message);
+      setIcsMsg('Unable to read your Canvas calendar. Check your connection and try again.', true);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('#ics-pick').addEventListener('click', function () { $('#ics-file').click(); });
+  $('#ics-file').addEventListener('change', async function (e) {
+    var file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try { addFromIcs(await file.text(), file.name); }
+    catch (err) { setIcsMsg('Couldn’t read ' + file.name + '.', true); }
+  });
+
   $('#import-classes-btn').addEventListener('click', importClasses);
   $('#sync-assignments-btn').addEventListener('click', syncAssignments);
   window.syncAssignments = syncAssignments;

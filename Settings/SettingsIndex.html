@@ -140,6 +140,20 @@
         <button type="button" class="btn ghost" id="import-classes-btn">Import my classes</button>
       </div>
       <p class="msg" id="canvasMsg" role="status" aria-live="polite"></p>
+
+      <h2>Canvas calendar feed</h2>
+      <p class="muted">No token? Use your Canvas calendar feed instead. In Canvas, open <strong>Calendar</strong>, click <strong>Calendar Feed</strong> at the bottom right, and copy the link, or download the .ics file.</p>
+      <div class="field">
+        <label for="canvas-ics-url" class="t">Calendar feed link</label>
+        <input type="password" id="canvas-ics-url" autocomplete="off" spellcheck="false" placeholder="https://yourschool.instructure.com/feeds/calendars/user_….ics">
+        <span class="d">Saved only in this browser. Anyone with this link can see your Canvas calendar, so treat it like a password.</span>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" id="ics-import-btn">Add assignments from feed</button>
+        <button type="button" class="btn ghost" id="ics-pick">Use an .ics file</button>
+        <input type="file" id="ics-file" accept=".ics,text/calendar" hidden>
+      </div>
+      <p class="msg" id="icsMsg" role="status" aria-live="polite"></p>
     </section>
 
     <!-- Google Calendar -->
@@ -253,10 +267,11 @@
 
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="../sync.js?v=1"></script>
+<script src="../sync.js?v=2"></script>
 <script src="../GCalSync.js?v=3"></script>
 <script src="../fileText.js?v=1"></script>
 <script src="SyllabusParse.js?v=4"></script>
-<script src="SettingsScript.js?v=10"></script>
+<script src="IcsParse.js?v=1"></script>
+<script src="SettingsScript.js?v=11"></script>
 </body>
 </html>

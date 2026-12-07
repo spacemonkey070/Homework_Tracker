@@ -8,7 +8,7 @@
   var SUPABASE_KEY = 'sb_publishable_yBHrOuaTdOd3iqMG87vXgA_XWe_cpP8'; // public by design; Row Level Security protects the data
   var KEYS = ['homework', 'classes', 'hwSettings'];
   var META = 'hwSync'; // what was last synced, per key: { synced: <json string>, at: <server time> }
-  var SIGN_OUT_CLEAR = KEYS.concat([META, 'canvasApiToken', 'gcalId', 'gcalLastSync']);
+  var SIGN_OUT_CLEAR = KEYS.concat([META, 'canvasApiToken', 'canvasIcsUrl', 'gcalId', 'gcalLastSync']);
 
   /* ---------- merging (first sync on a browser that already has data) ---------- */
   function hwKey(h) {

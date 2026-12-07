@@ -20,14 +20,14 @@
 
     <main class="legal">
         <h1>Privacy Policy</h1>
-        <p class="updated">Effective November 29, 2026</p>
+        <p class="updated">Effective December 7, 2026</p>
 
         <div class="summary">
             <strong>The short version</strong>
             <ul>
                 <li>Without an account, everything stays in your own browser. If you sign in, your homework, classes and settings are also saved to your account so they sync across your devices.</li>
-                <li>Syllabus files and your Canvas token always stay in your browser and are never saved to your account.</li>
-                <li>When you sync with Canvas, your Canvas token passes through our server to reach Canvas. We don't store it.</li>
+                <li>Syllabus files, your Canvas token and your Canvas calendar feed link always stay in your browser and are never saved to your account.</li>
+                <li>When you sync with Canvas, your Canvas token or calendar feed link passes through our server to reach Canvas. We don't store either one.</li>
                 <li>Google Calendar sync goes straight from your browser to Google and only touches the calendar HW Tracker creates.</li>
                 <li>No ads, no analytics, no tracking cookies, and we never sell your information.</li>
             </ul>
@@ -42,6 +42,7 @@
             <li><strong>Homework and classes</strong> you add, import from Canvas, or import from a syllabus.</li>
             <li><strong>Settings</strong>, such as theme and display choices.</li>
             <li><strong>Your Canvas access token</strong>, if you enter one.</li>
+            <li><strong>Your Canvas calendar feed link</strong>, if you enter one.</li>
             <li><strong>Syllabus files</strong> you add. They are read inside your browser to find due dates and are never uploaded.</li>
             <li><strong>Google Calendar details</strong>: the ID of the calendar HW Tracker created, when you last synced, and a temporary sign-in token that is cleared when you close the tab.</li>
         </ul>
@@ -54,14 +55,15 @@
             <li><strong>Your homework, classes and settings</strong>, so they can sync between your devices.</li>
             <li><strong>Basic sign-in records</strong>, such as when you signed in and the IP address used, which our sign-in provider keeps for security.</li>
         </ul>
-        <p>Your Canvas token, syllabus files and Google Calendar details are never saved to your account.</p>
+        <p>Your Canvas token, Canvas calendar feed link, syllabus files and Google Calendar details are never saved to your account.</p>
         <p>Account data is stored with Supabase, our database and sign-in provider, on Amazon Web Services servers. Database rules make sure each account can only reach its own data.</p>
         <p>We keep account data until you delete it. In Settings &rarr; Account you can delete your synced data at any time. To delete your account completely, including your email address, email us and we'll do it within 30 days. Signing out removes your account data from that browser.</p>
 
         <h2 id="canvas">Canvas</h2>
         <p>If you choose to connect Canvas, you paste a personal access token that you create in your Canvas account. When you sync assignments or import classes, your browser sends that token to our server, which is hosted on Microsoft Azure. The server uses it to request your active courses and assignments from your school's Canvas site and sends the results back to your browser.</p>
-        <p>Our server does not save your token, your courses or your assignments. Like most websites, our hosting provider may keep standard technical logs, such as IP addresses, request times and error messages, for security and troubleshooting.</p>
-        <p>You can stop this at any time by deleting the token in Settings and in Canvas under Account &rarr; Settings &rarr; Approved Integrations.</p>
+        <p>Instead of a token, you can give HW Tracker your Canvas calendar feed link, or upload the .ics file Canvas gives you. When you use the link, your browser sends it to our server, which downloads your calendar from Canvas and sends it back to your browser. Your browser then picks out assignments due today or later and adds them to your homework. An uploaded .ics file is read only in your browser and is never sent to our server. Anyone with your feed link can see your Canvas calendar, so treat it like a password. You can reset it in Canvas from the Calendar Feed window.</p>
+        <p>Our server does not save your token, your feed link, your calendar, your courses or your assignments. Like most websites, our hosting provider may keep standard technical logs, such as IP addresses, request times and error messages, for security and troubleshooting.</p>
+        <p>You can stop this at any time by deleting the token or feed link in Settings. In Canvas, delete the token under Account &rarr; Settings &rarr; Approved Integrations, or reset your calendar feed link.</p>
 
         <h2 id="google">Google Calendar</h2>
         <p>If you choose to sync with Google Calendar, you sign in with Google directly. HW Tracker asks only for permission to manage calendars that it creates (<code>calendar.app.created</code>), so it cannot read or change your other calendars. It creates a calendar named "HW Tracker" and adds your unfinished homework to it, including the assignment name, class and due date.</p>
@@ -86,7 +88,7 @@
         <p>HW Tracker is an independent tool. It is not provided by, endorsed by, or affiliated with your school, Instructure (the maker of Canvas), or Google. You decide whether to connect your own Canvas or Google account. HW Tracker is not intended for children under 13, and we don't knowingly collect information from them.</p>
 
         <h2>Security</h2>
-        <p>Connections to our servers, Supabase, Canvas and Google use HTTPS. Treat your Canvas token like a password: anyone with access to your browser profile could use it. If you think it has been exposed, delete it in Canvas and create a new one.</p>
+        <p>Connections to our servers, Supabase, Canvas and Google use HTTPS. Treat your Canvas token and calendar feed link like passwords: anyone with access to your browser profile could use it. If you think either has been exposed, delete the token in Canvas and create a new one, or reset your calendar feed link.</p>
 
         <h2>Changes to this policy</h2>
         <p>If we change this policy, we'll update the date at the top of this page. If a change affects how your information is handled in an important way, we'll show a notice on the site.</p>

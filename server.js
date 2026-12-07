@@ -28,7 +28,7 @@ const PUBLIC_FILES = new Set([
   "index.html", "style.css", "theme.css", "theme.js", "script.js",
   "GCalSync.js", "sync.js", "fileText.js"
 ]);
-const PUBLIC_DIRS = new Set(["classes", "Calender", "Settings", "legal", "Theme"]);
+const PUBLIC_DIRS = new Set(["classes", "Calender", "Settings", "legal", "Theme", "login"]);
 const serveSite = express.static(__dirname, { index: "index.html", dotfiles: "deny", redirect: false });
 
 function isPublicPath(urlPath) {
@@ -199,6 +199,43 @@ app.post("/unfinishedHomeworkSession", async (req, res) => {
       });
     }
     console.error("Session sync failed:", err.message); // message only, never the cookie
+    res.status(502).json({ error: "Could not reach Canvas." });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// CANVAS CALENDAR FEED: Canvas doesn't allow browsers to fetch its .ics feed from
+// another site, so the page sends the feed link here and gets the text back.
+// Only Canvas calendar-feed links are fetched, so this can't be used to reach other sites.
+// Never log the link: it works like a password for the student's calendar.
+// ---------------------------------------------------------------------------
+const ICS_MAX_BYTES = 5 * 1024 * 1024;
+
+function isCanvasFeedUrl(raw) {
+  let u;
+  try { u = new URL(String(raw || "")); } catch (e) { return false; }
+  const host = u.hostname.toLowerCase();
+  return u.protocol === "https:" && !u.port && !u.username && !u.password &&
+    (host.endsWith(".instructure.com") || host === new URL(CANVAS_BASE).hostname) &&
+    /^\/feeds\/calendars\/[\w.-]+\.ics$/.test(u.pathname);
+}
+
+app.post("/ics", async (req, res) => {
+  const url = String((req.body && req.body.url) || "").trim();
+  if (!isCanvasFeedUrl(url)) {
+    return res.status(400).json({ error: "That isn't a Canvas calendar feed link." });
+  }
+  try {
+    const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(20000) });
+    // Canvas answers a wrong or reset feed link with a 4xx
+    if (!response.ok) return res.status(response.status < 500 ? 404 : 502).json({ error: "Canvas returned " + response.status });
+    const text = await response.text();
+    if (text.length > ICS_MAX_BYTES || !text.includes("BEGIN:VCALENDAR")) {
+      return res.status(502).json({ error: "Canvas didn't send a calendar." });
+    }
+    res.type("text/calendar").send(text);
+  } catch (err) {
+    console.error("Calendar feed failed:", err.message); // message only, never the link
     res.status(502).json({ error: "Could not reach Canvas." });
   }
 });
