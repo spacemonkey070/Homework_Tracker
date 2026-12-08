@@ -44,6 +44,13 @@
   }
   var client = root.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+  // Every page except sign-in and the legal pages needs an account.
+  // The page stays hidden until Supabase says whether someone is signed in, so nothing flashes before the redirect.
+  // shortcut: if Supabase's script fails to load (above), pages open without the check; fine while there's nothing paid to protect.
+  var LOGIN_PAGE = '/login/';
+  var GATED = !/^\/(login|legal)\//i.test(location.pathname);
+  if (GATED) document.documentElement.style.visibility = 'hidden';
+
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function put(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
   function parse(s) { try { return JSON.parse(s); } catch (e) { return null; } }
@@ -120,6 +127,8 @@
 
   client.auth.onAuthStateChange(function (event, session) {
     if (event === 'PASSWORD_RECOVERY') state.recovering = true; // arrived from a reset-password email
+    if (GATED && !session && event === 'INITIAL_SESSION') { location.replace(LOGIN_PAGE); return; }
+    if (event === 'INITIAL_SESSION') document.documentElement.style.visibility = '';
     var was = state.user && state.user.id;
     state.user = session ? session.user : null;
     if (!state.user) { setStatus('signed-out'); return; }
