@@ -6,9 +6,9 @@
     <meta name="description" content="Track homework, classes and due dates, with Canvas and Google Calendar sync.">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237c9cf5'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' fill='none' stroke='%230d1a3d' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     <title>Classes – HW Tracker</title>
-    <script src="../theme.js?v=3"></script>
+    <script src="../theme.js?v=4"></script>
     <link rel="stylesheet" href="../theme.css?v=3">
-    <link rel="stylesheet" href="ClassStyle.css?v=4">
+    <link rel="stylesheet" href="ClassStyle.css?v=5">
 </head>
 <body>
 
@@ -29,7 +29,7 @@
         <h2 id="add-class-title">Add class</h2>
 
         <label for="class-name">Class name</label>
-        <input id="class-name" type="text" placeholder="Algebra II">
+        <input id="class-name" type="text" placeholder="Algebra II" maxlength="120">
 
         <label id="days-label">Days</label>
         <div id="day-select" role="group" aria-labelledby="days-label">
@@ -39,13 +39,14 @@
             <label><input type="checkbox" class="day-checkbox" value="Thursday"> Thu </label>
             <label><input type="checkbox" class="day-checkbox" value="Friday"> Fri </label>
             <label><input type="checkbox" class="day-checkbox" value="Saturday"> Sat </label>
+            <label><input type="checkbox" class="day-checkbox" value="Sunday"> Sun </label>
     </div>
 
         <label for="class-time">Time</label>
         <input id="class-time" type="time">
 
         <label for="class-room">Room</label>
-        <input id="class-room" type="text" placeholder="Room 204">
+        <input id="class-room" type="text" placeholder="Room 204" maxlength="60">
 
         <label for="class-color">Color</label>
         <input id="class-color" type="color" value="#4caf50">
@@ -102,7 +103,7 @@
         <div class="brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M9 16.5l4.5 4.5L23 11.5" fill="none" stroke="var(--on-accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg> HW Tracker</div>
         <a href="../index.html">Homework</a>
         <a href="../classes/ClassIndex.html" aria-current="page">Classes</a>
-        <a href="../Calender/CalenderIndex.html">Calendar</a>
+        <a href="../calendar/">Calendar</a>
         <a href="../Settings/SettingsIndex.html">Settings</a>
         <a href="../login/">Account</a>
         <div class="side-legal"><a href="../legal/privacy.html">Privacy</a> &middot; <a href="../legal/terms.html">Terms</a></div>
@@ -117,8 +118,8 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script src="../sync.js?v=4"></script>
-    <script src="ClassScript.js?v=4"></script>
+    <script src="../sync.js?v=5"></script>
+    <script src="ClassScript.js?v=5"></script>
     <script src="../fileText.js?v=1"></script>
     <script src="../Settings/SyllabusParse.js?v=4"></script>
     <script src="FinalsParse.js?v=3"></script>

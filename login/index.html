@@ -6,7 +6,7 @@
     <meta name="description" content="Sign in to HW Tracker to sync your homework across devices.">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237c9cf5'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' fill='none' stroke='%230d1a3d' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     <title>Sign in – HW Tracker</title>
-    <script src="../theme.js?v=3"></script>
+    <script src="../theme.js?v=4"></script>
     <link rel="stylesheet" href="../theme.css?v=3">
     <style>
         body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; box-sizing: border-box;
@@ -74,7 +74,7 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script src="../sync.js?v=4"></script>
+    <script src="../sync.js?v=5"></script>
     <script>
     (function () {
         'use strict';
@@ -146,8 +146,12 @@
             if (/not confirmed/i.test(t)) return 'Confirm your email first. Open the link we sent you, then sign in.';
             if (/already registered|already exists/i.test(t)) return 'An account with that email already exists. Sign in instead.';
             if (/rate|too many|security purposes/i.test(t)) return 'Too many tries. Wait a few minutes and try again.';
+            if (/sending|smtp|mail/i.test(t)) return 'We couldn’t send the email right now. Please try again later.'; // Supabase's email (SMTP) setup failed
+            if (/signups? not allowed|disabled/i.test(t)) return 'New accounts are turned off right now.';
+            if (/invalid/i.test(t) && /email/i.test(t)) return 'That email address doesn’t look right.';
             if (/password/i.test(t)) return t; // Supabase's password-rule messages are already readable
-            return 'Something went wrong. Check your connection and try again.';
+            if (/fetch|network/i.test(t)) return 'Can’t reach the sign-in server. Check your connection and try again.';
+            return 'Something went wrong: ' + (t || 'unknown error') + '.';
         }
 
         $('to-forgot').addEventListener('click', function () { setMode('forgot'); });

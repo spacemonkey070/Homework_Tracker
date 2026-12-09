@@ -111,6 +111,9 @@ h1 {
 
 #name-input { flex: 1 1 100% !important; }
 
+.form-msg { flex: 1 1 100%; margin: 0; color: var(--red); font-size: 13px; }
+.form-msg:empty { display: none; }
+
 #hw-form button[type="submit"] {
     flex: 1 1 100%;
     height: 40px;
@@ -215,6 +218,12 @@ h1 {
     font-size: 14px;
     overflow-wrap: anywhere;
     padding: 12px 0;
+    /* very long names (e.g. from an import) stop at 3 lines; the full name is in the tooltip */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
 }
 
 .hw-finished .hw-name {

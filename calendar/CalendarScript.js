@@ -7,8 +7,11 @@ function buildCalendar() {
     const monthLabel = document.getElementById("month-label");
 
     // Homework data
-    const homework = (JSON.parse(localStorage.getItem("homework")) || [])
-        .map(hw => ({ 
+    let saved = [];
+    try { saved = JSON.parse(localStorage.getItem("homework")) || []; } catch (e) {}
+    const homework = (Array.isArray(saved) ? saved : [])
+        .filter(hw => hw && typeof hw.due === "string")
+        .map(hw => ({
             ...hw, 
             finished: hw.finished === true || hw.finished === "true" 
         }))
@@ -61,7 +64,9 @@ function buildCalendar() {
                     item.classList.add("hw-red");
                 }
 
-                item.textContent = `${hw.class}: ${hw.name}`;
+                const name = String(hw.name || "").trim() || "Untitled";
+                item.textContent = hw.class ? `${hw.class}: ${name}` : name;
+                item.title = item.textContent;
                 cell.appendChild(item);
             }
         });

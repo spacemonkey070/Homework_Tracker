@@ -180,6 +180,9 @@ h1 {
 
 .week-class-item strong { color: var(--text); }
 
+/* Long names (e.g. Canvas course titles) wrap inside the card instead of running out of it */
+.week-day, .week-class-item, .finals-day, .finals-exam { min-width: 0; overflow-wrap: anywhere; }
+
 /* Dialogs */
 #form-overlay,
 #delete-overlay {

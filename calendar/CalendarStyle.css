@@ -101,7 +101,15 @@ body {
     font-size: 12px;
     line-height: 1.35;
     overflow-wrap: anywhere;
+    /* long names stop at 2 lines so one item can't stretch the whole week; full text on hover */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
 }
+
+.day { min-width: 0; }
 
 .day .hw-green {
     border-left-color: var(--muted);

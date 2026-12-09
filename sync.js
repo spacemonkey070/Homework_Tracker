@@ -8,7 +8,7 @@
   var SUPABASE_KEY = 'sb_publishable_yBHrOuaTdOd3iqMG87vXgA_XWe_cpP8'; // public by design; Row Level Security protects the data
   var KEYS = ['homework', 'classes', 'hwSettings'];
   var META = 'hwSync'; // what was last synced, per key: { synced: <json string>, at: <server time> }
-  var SIGN_OUT_CLEAR = KEYS.concat([META, 'canvasApiToken', 'canvasIcsUrl', 'gcalId', 'gcalLastSync']);
+  var SIGN_OUT_CLEAR = KEYS.concat([META, 'canvasApiToken', 'canvasIcsUrl', 'homeworkBackup', 'classesBackup', 'hwRepaired', 'gcalId', 'gcalLastSync']);
 
   /* ---------- merging (first sync on a browser that already has data) ---------- */
   function hwKey(h) {
@@ -80,12 +80,20 @@
       var remote = {};
       res.data.forEach(function (r) { remote[r.key] = r; });
 
+      var repaired = parse(get('hwRepaired')) || []; // keys theme.js found damaged on this browser
       for (var i = 0; i < KEYS.length; i++) {
         var key = KEYS[i], local = get(key), m = meta.keys[key], r = remote[key];
+        var wasRepaired = repaired.indexOf(key) >= 0;
         var localDirty = local !== null && (!m || local !== m.synced);
         var remoteChanged = !!r && (!m || r.updated_at !== m.at);
 
-        if (r && !m && local !== null) {
+        if (r && local === null && wasRepaired) {
+          // Damaged copy was removed: restore the account's copy
+          var restored = JSON.stringify(r.value);
+          put(key, restored);
+          meta.keys[key] = { synced: restored, at: r.updated_at };
+          reload = true;
+        } else if (r && (!m || wasRepaired) && local !== null) {
           // First sync on this browser with data on both sides: keep everything
           var merged = JSON.stringify(merge(key, parse(local), r.value));
           if (merged !== local) { put(key, merged); reload = true; }
@@ -101,6 +109,7 @@
         }
       }
       put(META, JSON.stringify(meta));
+      put('hwRepaired', null);
       setStatus('synced');
     } catch (e) {
       console.error('Sync failed:', e);

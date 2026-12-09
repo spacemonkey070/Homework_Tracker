@@ -31,7 +31,9 @@ async function canvasFetchAll(path, token) {
 
     const link = response.headers.get("link");
     const next = link && link.split(",").find(p => p.includes('rel="next"'));
-    url = next ? next.match(/<([^>]+)>/)[1] : null;
+    const nextUrl = next && (next.match(/<([^>]+)>/) || [])[1];
+    // Only follow pages on the same Canvas site, so the student's token is never sent anywhere else
+    url = nextUrl && new URL(nextUrl).origin === new URL(url).origin ? nextUrl : null;
   }
 
   return results;

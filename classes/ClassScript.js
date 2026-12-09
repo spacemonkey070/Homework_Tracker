@@ -50,7 +50,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Class Storage
-    const classes = JSON.parse(localStorage.getItem("classes")) || [];
+    let classes = [];
+    try { classes = JSON.parse(localStorage.getItem("classes")) || []; } catch (e) {}
+    if (!Array.isArray(classes)) classes = [];
 
     saveBtn.addEventListener("click", () => {
         const name = document.getElementById("class-name").value.trim();
@@ -117,7 +119,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const week = document.getElementById("week-layout");
         week.innerHTML = "";
 
-        const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+        const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
         days.forEach(day => {
             const dayBox = document.createElement("div");

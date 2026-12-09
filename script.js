@@ -1,6 +1,19 @@
-// load saved hw
-const saved = localStorage.getItem("homework");
-let homework = saved ? JSON.parse(saved) : [];
+// load saved lists (theme.js already set aside anything damaged; this guards against changes since)
+function readList(key) {
+    try {
+        const v = JSON.parse(localStorage.getItem(key));
+        return Array.isArray(v) ? v : [];
+    } catch (e) {
+        return [];
+    }
+}
+let homework = readList("homework").filter(h => h && typeof h.name === "string" && /^\d{4}-\d{2}-\d{2}$/.test(h.due));
+
+const NAME_MAX = 200;
+// Accept due dates from Jan 1 last year to Dec 31 two years ahead
+const THIS_YEAR = new Date().getFullYear();
+const MIN_DUE = `${THIS_YEAR - 1}-01-01`;
+const MAX_DUE = `${THIS_YEAR + 2}-12-31`;
 
 function saveHW() {
     localStorage.setItem("homework", JSON.stringify(homework));
@@ -62,7 +75,7 @@ function dueLabel(hw) {
     else if (days === 1) day = "Tomorrow";
     else if (days === -1) day = "Yesterday";
     else if (Math.abs(days) < 7) day = WEEKDAYS[due.getDay()];
-    else day = `${MONTHS[due.getMonth()]} ${due.getDate()}`;
+    else day = `${MONTHS[due.getMonth()]} ${due.getDate()}` + (due.getFullYear() !== new Date().getFullYear() ? `, ${due.getFullYear()}` : "");
 
     return hw.time ? `${day}, ${formatTime(hw.time)}` : day;
 }
@@ -85,10 +98,26 @@ addToggle.addEventListener("click", () => {
 form.addEventListener("submit", function (e) {
     e.preventDefault();
 
+    const nameInput = document.getElementById("name-input");
+    const name = nameInput.value.trim().slice(0, NAME_MAX);
+    const due = document.getElementById("date-input").value;
+    const msg = document.getElementById("hw-form-msg");
+    if (!name) {
+        msg.textContent = "Enter a homework name.";
+        nameInput.focus();
+        return;
+    }
+    if (!due || due < MIN_DUE || due > MAX_DUE) {
+        msg.textContent = `Pick a due date between ${MIN_DUE.slice(0, 4)} and ${MAX_DUE.slice(0, 4)}.`;
+        document.getElementById("date-input").focus();
+        return;
+    }
+    msg.textContent = "";
+
     homework.push({
         class: document.getElementById("class-input").value,
-        name: document.getElementById("name-input").value,
-        due: document.getElementById("date-input").value,
+        name: name,
+        due: due,
         time: document.getElementById("time-input").value,
         info: "",
         finished: false
@@ -180,7 +209,7 @@ function renderHW() {
     finished.innerHTML = "";
 
     // class color mapping
-    const classes = JSON.parse(localStorage.getItem("classes")) || [];
+    const classes = readList("classes");
     const colorMap = {};
     classes.forEach(cls => {
         colorMap[cls.name] = cls.color || "#888888";
@@ -207,6 +236,7 @@ function renderHW() {
         const name = document.createElement("span");
         name.className = "hw-name";
         name.textContent = hw.name;
+        name.title = hw.name;
 
         const cls = document.createElement("span");
         cls.className = "hw-class";
@@ -296,7 +326,7 @@ function updateProgress() {
 /* ---------- class dropdown ---------- */
 function loadClassesIntoDropdown() {
     const dropdown = document.getElementById("class-input");
-    const classes = JSON.parse(localStorage.getItem("classes")) || [];
+    const classes = readList("classes");
 
     dropdown.innerHTML = "";
 
@@ -330,6 +360,8 @@ setupToggle("finished-toggle", "finished-section");
 
 /* ---------- start ---------- */
 document.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("date-input").min = MIN_DUE;
+    document.getElementById("date-input").max = MAX_DUE;
     loadClassesIntoDropdown();
     renderHW();
     loadCanvasHomework();

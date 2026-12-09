@@ -4,8 +4,41 @@ const canvasService = require("./services/canvasService"); // relative to this f
 
 const app = express();
 
-app.use(express.json());
-app.use(cors());
+app.disable("x-powered-by"); // don't advertise the framework
+app.set("trust proxy", 1);   // Azure's front end adds the visitor's IP; use it for rate limiting
+
+app.use((req, res, next) => {
+  res.set({
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "same-origin"
+  });
+  next();
+});
+
+app.use(express.json({ limit: "20kb" })); // tokens and feed links are tiny
+
+// Only our own site may call the API from a browser (Azure's CORS setting does the same; this is the backup)
+const ALLOWED_ORIGINS = new Set([
+  "https://deadlinr.app",
+  "https://www.deadlinr.app",
+  "https://all-in-1-b8acdzcyhyhxdpen.centralus-01.azurewebsites.net"
+]);
+app.use(cors({ origin: (origin, cb) => cb(null, !origin || ALLOWED_ORIGINS.has(origin)) }));
+
+// Each visitor gets a limited number of Canvas calls, so nobody can use this server to flood Canvas
+// shortcut: counts live in memory and reset when the app restarts; move to Redis if this runs on several instances
+const RATE_WINDOW_MS = 10 * 60 * 1000;
+const RATE_MAX = 60;
+const hits = new Map();
+setInterval(() => hits.clear(), RATE_WINDOW_MS).unref();
+function rateLimit(req, res, next) {
+  const n = (hits.get(req.ip) || 0) + 1;
+  hits.set(req.ip, n);
+  if (n > RATE_MAX) return res.status(429).json({ error: "Too many requests. Try again in a few minutes." });
+  next();
+}
+app.use(["/courses", "/assignments", "/unfinishedHomework", "/ics"], rateLimit);
 
 require("dotenv").config();
 
@@ -26,9 +59,13 @@ app.get("/version", (req, res) => {
 // ---------------------------------------------------------------------------
 const PUBLIC_FILES = new Set([
   "index.html", "style.css", "theme.css", "theme.js", "script.js",
-  "GCalSync.js", "sync.js", "fileText.js"
+  "GCalSync.js", "sync.js", "fileText.js", "404.html"
 ]);
-const PUBLIC_DIRS = new Set(["classes", "Calender", "Settings", "legal", "Theme", "login"]);
+
+// Old misspelled calendar address, and folder pages typed without the trailing slash
+app.get(/^\/Calender(\/.*)?$/i, (req, res) => res.redirect(301, "/calendar/"));
+app.get(/^\/(calendar|login)$/, (req, res) => res.redirect(301, req.path + "/"));
+const PUBLIC_DIRS = new Set(["classes", "calendar", "Settings", "legal", "Theme", "login"]);
 const serveSite = express.static(__dirname, { index: "index.html", dotfiles: "deny", redirect: false });
 
 function isPublicPath(urlPath) {
@@ -106,102 +143,9 @@ app.get("/unfinishedHomework", async (req, res) => {
   }
 });
 
-// ---------------------------------------------------------------------------
-// BACKUP SYNC: uses the student's Canvas browser session instead of an API token.
-// Browsers can't attach Canvas cookies to a cross-origin request themselves, so the
-// pasted Cookie text is POSTed here and THIS server calls Canvas with it.
-// Never log req.body or the cookie, and never store it.
-// ---------------------------------------------------------------------------
+// Your school's Canvas address (fixed, never taken from user input)
 const CANVAS_BASE =
-  process.env.CANVAS_BASE_URL || "https://lawrencetech.instructure.com"; // fixed host, never from user input
-
-async function canvasGetAll(path, cookie) {
-  let url = CANVAS_BASE + path;
-  const out = [];
-
-  while (url) {
-    const response = await fetch(url, {
-      headers: {
-        Cookie: cookie,
-        Accept: "application/json+canvas-string-ids, application/json"
-      },
-      redirect: "manual"
-    });
-
-    // Expired/invalid sessions come back as 401, 403, or a redirect to the login page
-    if ([301, 302, 303, 307, 308, 401, 403].includes(response.status)) {
-      const err = new Error("SESSION_EXPIRED");
-      err.code = "SESSION_EXPIRED";
-      throw err;
-    }
-    if (!response.ok) {
-      throw new Error("Canvas returned " + response.status);
-    }
-
-    out.push(...(await response.json()));
-
-    // Follow Canvas pagination via the Link header
-    const link = response.headers.get("link") || "";
-    const next = link.split(",").find(p => p.includes('rel="next"'));
-    const match = next && next.match(/<([^>]+)>/);
-    url = match && match[1].startsWith(CANVAS_BASE) ? match[1] : null;
-  }
-
-  return out;
-}
-
-app.post("/unfinishedHomeworkSession", async (req, res) => {
-  const cookie = String((req.body && req.body.cookie) || "").trim();
-
-  if (!cookie || /[\r\n]/.test(cookie) || cookie.length > 8000) {
-    return res.status(400).json({ error: "Missing or invalid cookie text." });
-  }
-
-  try {
-    const courses = await canvasGetAll(
-      "/api/v1/courses?enrollment_state=active&per_page=100",
-      cookie
-    );
-
-    const unfinished = [];
-
-    for (const course of courses) {
-      if (!course.name) continue; // restricted courses come back without a name
-
-      const assignments = await canvasGetAll(
-        `/api/v1/courses/${course.id}/assignments?include[]=submission&order_by=due_at&per_page=100`,
-        cookie
-      );
-
-      for (const a of assignments) {
-        const submitted =
-          !!a.submission &&
-          ["submitted", "graded"].includes(a.submission.workflow_state);
-
-        if (!a.due_at || submitted) continue;
-
-        // Same fields as /unfinishedHomework so the front end can reuse its code
-        unfinished.push({
-          id: a.id,
-          courseName: course.name,
-          title: a.name,
-          dueDate: a.due_at,
-          submitted: false
-        });
-      }
-    }
-
-    res.json(unfinished);
-  } catch (err) {
-    if (err.code === "SESSION_EXPIRED") {
-      return res.status(401).json({
-        error: "Your Canvas session expired. Log in to Canvas again and recopy the cookie."
-      });
-    }
-    console.error("Session sync failed:", err.message); // message only, never the cookie
-    res.status(502).json({ error: "Could not reach Canvas." });
-  }
-});
+  process.env.CANVAS_BASE_URL || 'https://lawrencetech.instructure.com';
 
 // ---------------------------------------------------------------------------
 // CANVAS CALENDAR FEED: Canvas doesn't allow browsers to fetch its .ics feed from
@@ -238,6 +182,12 @@ app.post("/ics", async (req, res) => {
     console.error("Calendar feed failed:", err.message); // message only, never the link
     res.status(502).json({ error: "Could not reach Canvas." });
   }
+});
+
+// Anything else: our own "page not found" page instead of a bare error
+app.use((req, res) => {
+  if (req.method === "GET" && req.accepts("html")) return res.status(404).sendFile(__dirname + "/404.html");
+  res.status(404).json({ error: "Not found" });
 });
 
 const PORT = process.env.PORT || 3000;
