@@ -1,5 +1,5 @@
-// Run: node classes/FinalsParse.test.js
-const { parseFinals, matchFinals } = require('./FinalsParse.js');
+// Run: node tests/finals-parse.test.js   (or npm test for all)
+const { parseFinals, matchFinals } = require('../classes/finals-parse.js');
 const assert = require('assert');
 const today = new Date(2026, 10, 30); // Nov 30 2026
 

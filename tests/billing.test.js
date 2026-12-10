@@ -1,7 +1,7 @@
-// Run: node services/billing.test.js — Stripe webhook signature check
+// Run: node tests/billing.test.js   (or npm test for all)
 const crypto = require('crypto');
 const assert = require('assert');
-const { verifyStripeSignature } = require('./billing.js');
+const { verifyStripeSignature } = require('../services/billing.js');
 
 const secret = 'whsec_test123';
 const body = Buffer.from('{"type":"checkout.session.completed"}');

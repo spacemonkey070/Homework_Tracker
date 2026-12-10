@@ -99,30 +99,22 @@ app.post("/checkout", async (req, res) => {
 
 require("dotenv").config();
 
-app.get("/cors-test", (req, res) => {
-    res.json({
-        cors: "working"
-    });
-});
-
-app.get("/version", (req, res) => {
-  res.send("backend version 2");
-});
-
 // ---------------------------------------------------------------------------
 // WEBSITE: serves the HTML/CSS/JS pages from this folder.
 // The deploy uploads the whole folder, so only the site's own files are public;
 // server code, services/, node_modules, .git, package files and tests never are.
 // ---------------------------------------------------------------------------
 const PUBLIC_FILES = new Set([
-  "index.html", "style.css", "theme.css", "theme.js", "script.js",
-  "GCalSync.js", "sync.js", "fileText.js", "404.html", "plans.js"
+  "index.html", "homework.css", "homework.js", "theme.css", "theme.js",
+  "gcal-sync.js", "sync.js", "file-text.js", "404.html", "plans.js"
 ]);
 
-// Old misspelled calendar address, and folder pages typed without the trailing slash
+// Old addresses (before the folder tidy-up), and folder pages typed without the trailing slash
 app.get(/^\/Calender(\/.*)?$/i, (req, res) => res.redirect(301, "/calendar/"));
-app.get(/^\/(calendar|login|pricing)$/, (req, res) => res.redirect(301, req.path + "/"));
-const PUBLIC_DIRS = new Set(["classes", "calendar", "Settings", "legal", "Theme", "login", "pricing"]);
+app.get(/^\/Settings\/SettingsIndex\.html$/i, (req, res) => res.redirect(301, "/settings/"));
+app.get(/^\/classes\/ClassIndex\.html$/i, (req, res) => res.redirect(301, "/classes/"));
+app.get(/^\/(calendar|login|pricing|settings|classes)$/, (req, res) => res.redirect(301, req.path + "/"));
+const PUBLIC_DIRS = new Set(["classes", "calendar", "settings", "legal", "login", "pricing"]);
 const serveSite = express.static(__dirname, { index: "index.html", dotfiles: "deny", redirect: false });
 
 function isPublicPath(urlPath) {

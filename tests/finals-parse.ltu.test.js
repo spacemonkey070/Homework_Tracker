@@ -1,7 +1,7 @@
-// Run: node classes/FinalsParse.ltu.test.js
+// Run: node tests/finals-parse.ltu.test.js   (or npm test for all)
 // Lawrence Tech Fall 2026 layout: rows grouped by "1st class meeting: <day>", 24-hour times,
 // plus catch-all rows for classes that don't fit the table.
-const { parseFinals, matchFinals } = require('./FinalsParse.js');
+const { parseFinals, matchFinals } = require('../classes/finals-parse.js');
 const assert = require('assert');
 const today = new Date(2026, 10, 30);
 

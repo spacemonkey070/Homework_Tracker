@@ -1,11 +1,11 @@
 /* Reads a school's finals schedule and matches it to your classes.
    A schedule row maps a class meeting pattern ("MWF 8:00 AM") or a course code ("MATH 1213")
-   to an exam date and time. Needs ../Settings/SyllabusParse.js for date parsing.
+   to an exam date and time. Needs ../settings/syllabus-parse.js for date parsing.
    shortcut: line-by-line pattern matching, not AI; unusual layouts need fixing in the review step. */
 (function (root) {
   'use strict';
 
-  var SP = root.SyllabusParse || (typeof require === 'function' ? require('../Settings/SyllabusParse.js') : null);
+  var SP = root.SyllabusParse || (typeof require === 'function' ? require('../settings/syllabus-parse.js') : null);
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var LETTER = { Su: 0, U: 0, M: 1, T: 2, Tu: 2, W: 3, Th: 4, R: 4, F: 5, S: 6, Sa: 6 };
 

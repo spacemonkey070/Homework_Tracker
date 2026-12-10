@@ -1,6 +1,6 @@
 /* Finals week: read a finals schedule, match it to your classes, let you check it, then show the week.
    Each class keeps its exam as cls.final = { date, start, end }, so finals sync with the class list.
-   Needs ClassScript.js (window.HWClasses), ../fileText.js, SyllabusParse.js and FinalsParse.js. */
+   Needs classes.js (window.HWClasses), ../file-text.js, syllabus-parse.js and finals-parse.js. */
 document.addEventListener('DOMContentLoaded', function () {
   'use strict';
 

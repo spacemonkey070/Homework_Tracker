@@ -1,10 +1,10 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "description": "",
+  "description": "HW Tracker: website and Canvas/Stripe server",
   "main": "server.js",
   "scripts": {
-    "test": "echo \"No tests configured\"",
+    "test": "node --test",
     "start": "node server.js"
   },
   "keywords": [],

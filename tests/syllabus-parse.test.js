@@ -1,5 +1,5 @@
-// Run: node Settings/SyllabusParse.test.js
-const P = require('./SyllabusParse.js');
+// Run: node tests/syllabus-parse.test.js   (or npm test for all)
+const P = require('../settings/syllabus-parse.js');
 const assert = require('assert');
 const today = new Date(2026, 7, 20); // Aug 20 2026
 const txt = `MGT 2203 Principles of Management

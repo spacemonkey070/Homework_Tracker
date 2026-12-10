@@ -501,10 +501,10 @@
   window.syncAssignments = syncAssignments;
   window.renderAssignments = renderAssignments;
 
-  /* ---------- Google Calendar (uses GCalSync.js) ---------- */
+  /* ---------- Google Calendar (uses gcal-sync.js) ---------- */
   var GCAL_VERSION_NEEDED = 2;
 
-  // GCalSync.js sets window.GCAL_SYNC_VERSION. A missing or lower number means
+  // gcal-sync.js sets window.GCAL_SYNC_VERSION. A missing or lower number means
   // an older copy of the file is loading (often a cached or leftover one).
   function gcalIsCurrent() {
     return Number(window.GCAL_SYNC_VERSION) >= GCAL_VERSION_NEEDED;
@@ -513,14 +513,14 @@
   var gcalBtn = $('#syncBtn');
   if (gcalBtn) {
     gcalBtn.addEventListener('click', async function (e) {
-      if (typeof window.syncToGoogleCalendar !== 'function') { toast('GCalSync.js did not load'); return; }
-      if (!gcalIsCurrent()) { refreshGcal(); toast('An old GCalSync.js is loaded'); return; }
+      if (typeof window.syncToGoogleCalendar !== 'function') { toast('gcal-sync.js did not load'); return; }
+      if (!gcalIsCurrent()) { refreshGcal(); toast('An old gcal-sync.js is loaded'); return; }
       if (!(await requirePro('Google Calendar sync'))) return;
       window.syncToGoogleCalendar(e);
     });
   }
 
-  // One source of truth for the sign-in token: the cache GCalSync.js keeps
+  // One source of truth for the sign-in token: the cache gcal-sync.js keeps
   function hasGcalToken() {
     if (typeof window.gcalCachedToken === 'function') return !!window.gcalCachedToken();
     var t = readJSON(sessionStorage, 'gcalToken', null);
@@ -541,7 +541,7 @@
       : '';
     $('#gcalLast').textContent = gcalIsCurrent()
       ? lastText
-      : 'An old GCalSync.js is loaded. Replace the file and hard refresh.';
+      : 'An old gcal-sync.js is loaded. Replace the file and hard refresh.';
   }
   window.addEventListener('gcal-synced', refreshGcal);
 
@@ -638,7 +638,7 @@
   }
 
   /* Scan a syllabus for dated quizzes, tests, projects and assignments */
-  // File reading (PDF, Word, text) lives in ../fileText.js, shared with the Classes page
+  // File reading (PDF, Word, text) lives in ../file-text.js, shared with the Classes page
 
   function el(tag, props) {
     var e = document.createElement(tag);

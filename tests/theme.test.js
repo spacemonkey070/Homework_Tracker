@@ -1,8 +1,8 @@
-// Run: node theme.test.js — checks that damaged saved data is repaired before pages read it
+// Run: node tests/theme.test.js   (or npm test for all)
 const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');
-const src = fs.readFileSync(__dirname + '/theme.js', 'utf8');
+const src = fs.readFileSync(__dirname + '/../theme.js', 'utf8');
 
 function run(store) {
   const data = Object.assign({}, store);

@@ -1,5 +1,5 @@
-// Run: node sync.test.js
-const { merge } = require('./sync.js');
+// Run: node tests/sync.test.js   (or npm test for all)
+const { merge } = require('../sync.js');
 const assert = require('assert');
 
 const remote = [{ class: 'MGT2203', name: 'Quiz 1', due: '2026-12-01' }, { canvasID: 7, class: 'INT', name: 'Lab', due: '2026-12-02' }];

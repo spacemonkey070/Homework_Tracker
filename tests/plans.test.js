@@ -1,5 +1,5 @@
-// Run: node plans.test.js
-const { accessEndDate, newPaidUntil, schoolDate } = require('./plans.js');
+// Run: node tests/plans.test.js   (or npm test for all)
+const { accessEndDate, newPaidUntil, schoolDate } = require('../plans.js');
 const assert = require('assert');
 const cases = [
   // [plan, bought on, access ends]

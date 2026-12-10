@@ -145,7 +145,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     renderWeek();
 
-    // Finals.js edits the same list, so a class saved here never drops its final (and the reverse)
+    // finals.js edits the same list, so a class saved here never drops its final (and the reverse)
     window.HWClasses = {
         list: classes,
         save() {

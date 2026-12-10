@@ -1,5 +1,6 @@
-// Run: TZ=America/Detroit node Settings/IcsParse.test.js
-const { parseIcs } = require('./IcsParse.js');
+// Run: node tests/ics-parse.test.js   (or npm test for all)
+process.env.TZ = 'America/Detroit'; // due times are checked in Michigan time
+const { parseIcs } = require('../settings/ics-parse.js');
 const assert = require('assert');
 
 const feed = [
