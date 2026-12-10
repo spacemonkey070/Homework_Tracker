@@ -178,6 +178,18 @@ body {
 .site-footer a { color: var(--muted); }
 .site-footer a:hover { color: var(--text); }
 
+/* Keep the footer at the bottom of the screen on short pages; on long pages it follows the content.
+   :where() keeps this weak, so a page that lays out its body differently (Classes) can override it. */
+:where(body:has(> .site-footer)) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+    box-sizing: border-box;
+}
+:where(body:has(> .site-footer)) > .site-footer { margin-top: auto; }
+:where(body:has(> .site-footer)) > :has(+ .site-footer) { margin-bottom: 48px; } /* space above the footer */
+
 @media (prefers-reduced-motion: reduce) {
     #sidebar { transition: none; }
 }

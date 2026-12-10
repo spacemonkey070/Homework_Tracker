@@ -7,11 +7,16 @@ body {
         "title add"
         "switch switch"
         "main main";
+    /* The main row takes the spare height, so the footer row sits at the bottom of the screen */
+    grid-template-rows: auto auto 1fr auto;
     align-items: center;
     column-gap: 16px;
     max-width: 960px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    box-sizing: border-box;
     margin: 0 auto;
-    padding: 32px 24px 60px;
+    padding: 32px 24px 0;
     background: var(--bg);
     color: var(--text);
     font-size: 14px;
@@ -77,6 +82,7 @@ h1 {
 #schedule-view,
 #finals-view {
     grid-area: main;
+    align-self: start; /* the main row stretches to push the footer down; keep content at its top */
     min-width: 0;
 }
 
@@ -292,7 +298,7 @@ h1 {
 #cancel-delete-btn { border: 1px solid var(--border); background: transparent; color: var(--text); }
 
 @media (max-width: 680px) {
-    body { padding: 24px 14px 50px; }
+    body { padding: 24px 14px 0; }
 }
 
 .form-msg { min-height: 18px; margin: 14px 0 0; color: var(--red); font-size: 13px; }
