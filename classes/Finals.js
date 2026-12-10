@@ -134,8 +134,13 @@ document.addEventListener('DOMContentLoaded', function () {
     showReview(window.FinalsParse.parseFinals(text), source);
   }
 
+  // Finals week is a Pro feature (sync.js offers the pricing page)
+  function pro() {
+    return window.HWAccount && window.HWAccount.requirePro ? window.HWAccount.requirePro('Finals week planning') : Promise.resolve(true);
+  }
+
   async function scanFile(file) {
-    if (!file) return;
+    if (!file || !(await pro())) return;
     if (!/\.(pdf|docx|txt)$/i.test(file.name)) { msg('Use a PDF, Word (.docx) or text file, or paste the schedule instead.', true); return; }
     msg('Reading ' + file.name + '…');
     try {
@@ -154,9 +159,10 @@ document.addEventListener('DOMContentLoaded', function () {
   drop.addEventListener('dragover', function (e) { e.preventDefault(); drop.classList.add('over'); });
   drop.addEventListener('dragleave', function () { drop.classList.remove('over'); });
   drop.addEventListener('drop', function (e) { e.preventDefault(); drop.classList.remove('over'); scanFile(e.dataTransfer.files[0]); });
-  $('finals-paste-btn').addEventListener('click', function () {
+  $('finals-paste-btn').addEventListener('click', async function () {
     var text = $('finals-paste').value.trim();
     if (!text) { msg('Paste the schedule into the box first.', true); return; }
+    if (!(await pro())) return;
     scanText(text, 'the pasted schedule');
   });
 

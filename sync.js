@@ -39,14 +39,16 @@
 
   if (!root.supabase || !root.supabase.createClient) {
     console.warn('Supabase did not load, so account sync is off');
-    root.HWAccount = { available: false, state: state, on: function () {} };
+    // Can't check the plan: let the page try, and the server makes the real check
+    root.HWAccount = { available: false, state: state, on: function () {}, accessToken: async function () { return ''; }, getPro: async function () { return { active: false }; }, requirePro: async function () { return true; } };
     return;
   }
   var client = root.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
   // Every page except sign-in and the legal pages needs an account.
   // The page stays hidden until Supabase says whether someone is signed in, so nothing flashes before the redirect.
-  // shortcut: if Supabase's script fails to load (above), pages open without the check; fine while there's nothing paid to protect.
+  // shortcut: if Supabase's script fails to load (above), pages open without the check. Paid Canvas features are
+  // still checked by the server; the browser-only Pro features (syllabus, finals, Google Calendar) are not.
   var LOGIN_PAGE = '/login/';
   var GATED = !/^\/(login|legal)\//i.test(location.pathname);
   if (GATED) document.documentElement.style.visibility = 'hidden';
@@ -166,8 +168,44 @@
     }
   }
 
+  /* ---------- Pro (paid) plan ---------- */
+  // Login token for our own server, sent as "X-User-Token"
+  async function accessToken() {
+    var res = await client.auth.getSession();
+    return (res.data.session && res.data.session.access_token) || '';
+  }
+
+  // { active, plan, paidUntil } from the entitlements table (users can only read their own row)
+  var proCheck = null;
+  function getPro(fresh) {
+    if (!proCheck || fresh) {
+      proCheck = client.from('entitlements').select('plan, paid_until').maybeSingle().then(function (res) {
+        if (res.error) throw res.error;
+        var until = res.data && res.data.paid_until;
+        return { active: !!until && new Date(until) > new Date(), plan: (res.data && res.data.plan) || 'free', paidUntil: until || null };
+      });
+      proCheck.catch(function () { proCheck = null; }); // try again next time
+    }
+    return proCheck;
+  }
+
+  // For buttons that start a Pro feature: true if they can go ahead, otherwise offers the pricing page
+  async function requirePro(feature) {
+    try {
+      if ((await getPro()).active) return true;
+    } catch (e) {
+      console.error('Plan check failed:', e);
+      return true; // don't block on a network hiccup; the server checks Canvas features itself
+    }
+    if (window.confirm(feature + ' is part of HW Tracker Pro ($10 a semester or $18 a year). See plans?')) location.href = '/pricing/';
+    return false;
+  }
+
   root.HWAccount = {
     available: true,
+    accessToken: accessToken,
+    getPro: getPro,
+    requirePro: requirePro,
     state: state,
     on: function (fn) { events.addEventListener('change', fn); },
     syncNow: syncNow,

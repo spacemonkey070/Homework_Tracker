@@ -243,6 +243,17 @@
     });
   });
 
+  /* ---------- Pro features (uses ../sync.js) ---------- */
+  function requirePro(feature) {
+    return window.HWAccount && window.HWAccount.requirePro ? window.HWAccount.requirePro(feature) : Promise.resolve(true);
+  }
+  // Our server checks the plan using the student's login token
+  async function userHeaders(extra) {
+    var t = window.HWAccount && window.HWAccount.accessToken ? await window.HWAccount.accessToken() : '';
+    return Object.assign({ 'X-User-Token': t }, extra || {});
+  }
+  var PRO_ENDED = 'Your Pro access has ended. Renew it on the Pricing page to keep using Canvas features.';
+
   /* ---------- Canvas ---------- */
   function setCanvasMsg(text, isError) {
     var el = $('#canvasMsg');
@@ -299,13 +310,16 @@
       tokenInput.focus();
       return;
     }
+    if (!(await requirePro('Canvas sync'))) return;
 
     btn.disabled = true;
     setCanvasMsg('Syncing\u2026');
     try {
       var response = await fetch(CANVAS_URL, {
-        headers: { Authorization: 'Bearer ' + token }
+        headers: await userHeaders({ Authorization: 'Bearer ' + token })
       });
+      if (response.status === 402) { setCanvasMsg(PRO_ENDED, true); return; }
+      if (response.status === 403) { setCanvasMsg('Please sign out and sign in again, then try once more.', true); return; }
       if (response.status === 401) {
         var badToken = new Error('Token rejected');
         badToken.badToken = true;
@@ -355,14 +369,17 @@
       tokenInput.focus();
       return;
     }
+    if (!(await requirePro('Importing classes from Canvas'))) return;
     btn.disabled = true;
     setCanvasMsg('Getting your classes…');
     try {
       var response = await fetch(COURSES_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await userHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ token: token })
       });
+      if (response.status === 402) { setCanvasMsg(PRO_ENDED, true); return; }
+      if (response.status === 403) { setCanvasMsg('Please sign out and sign in again, then try once more.', true); return; }
       if (response.status === 401) {
         setCanvasMsg('Canvas didn’t accept that token. It may have a typo, expired, or been deleted. Tap the ? to make a new one.', true);
         return;
@@ -447,10 +464,13 @@
       return;
     }
     try { localStorage.setItem(ICS_KEY, url); } catch (e) {}
+    if (!(await requirePro('Canvas calendar feed import'))) return;
     btn.disabled = true;
     setIcsMsg('Reading your Canvas calendar…');
     try {
-      var response = await fetch(ICS_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: url }) });
+      var response = await fetch(ICS_URL, { method: 'POST', headers: await userHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ url: url }) });
+      if (response.status === 402) { setIcsMsg(PRO_ENDED, true); return; }
+      if (response.status === 403) { setIcsMsg('Please sign out and sign in again, then try once more.', true); return; }
       if (response.status === 400 || response.status === 404) {
         setIcsMsg('Canvas didn’t accept that link. Copy it again from Calendar → Calendar Feed.', true);
         return;
@@ -465,7 +485,9 @@
     }
   });
 
-  $('#ics-pick').addEventListener('click', function () { $('#ics-file').click(); });
+  $('#ics-pick').addEventListener('click', async function () {
+    if (await requirePro('Canvas calendar import')) $('#ics-file').click();
+  });
   $('#ics-file').addEventListener('change', async function (e) {
     var file = e.target.files[0];
     e.target.value = '';
@@ -490,9 +512,10 @@
 
   var gcalBtn = $('#syncBtn');
   if (gcalBtn) {
-    gcalBtn.addEventListener('click', function (e) {
+    gcalBtn.addEventListener('click', async function (e) {
       if (typeof window.syncToGoogleCalendar !== 'function') { toast('GCalSync.js did not load'); return; }
       if (!gcalIsCurrent()) { refreshGcal(); toast('An old GCalSync.js is loaded'); return; }
+      if (!(await requirePro('Google Calendar sync'))) return;
       window.syncToGoogleCalendar(e);
     });
   }
@@ -590,7 +613,7 @@
         scan.className = 'btn ghost';
         scan.textContent = 'Scan';
         scan.setAttribute('aria-label', 'Scan ' + f.name + ' for assignments');
-        scan.addEventListener('click', function () { scanSyllabus(f); });
+        scan.addEventListener('click', async function () { if (await requirePro('Syllabus scanning')) scanSyllabus(f); });
         var btns = document.createElement('span');
         btns.className = 'syl-btns';
         btns.append(scan, del);
@@ -600,8 +623,9 @@
     }).catch(function (e) { console.error('Syllabi load failed:', e); toast('Couldn’t open saved syllabi'); });
   }
 
-  function addSyllabi(fileList) {
+  async function addSyllabi(fileList) {
     var files = Array.prototype.slice.call(fileList || []);
+    if (!files.length || !(await requirePro('Syllabus scanning'))) return;
     var good = files.filter(function (f) { return SYL_OK.test(f.name) && f.size <= SYL_MAX; });
     if (good.length < files.length) toast((files.length - good.length) + ' file(s) skipped: wrong type or over 20 MB');
     if (!good.length) return;

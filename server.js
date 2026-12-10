@@ -1,6 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 const canvasService = require("./services/canvasService"); // relative to this file: on Azure the folder is wwwroot
+const billing = require("./services/billing");
 
 const app = express();
 
@@ -14,6 +15,30 @@ app.use((req, res, next) => {
     "Referrer-Policy": "same-origin"
   });
   next();
+});
+
+// ---------------------------------------------------------------------------
+// STRIPE WEBHOOK: Stripe calls this after a payment. It must read the raw body
+// (before express.json below) so the signature can be checked; unsigned calls are rejected.
+// ---------------------------------------------------------------------------
+app.post("/stripe-webhook", express.raw({ type: "application/json", limit: "1mb" }), async (req, res) => {
+  if (!billing.verifyStripeSignature(req.body, req.get("stripe-signature"), process.env.STRIPE_WEBHOOK_SECRET)) {
+    return res.status(400).json({ error: "Bad signature" });
+  }
+  let event;
+  try { event = JSON.parse(req.body.toString("utf8")); } catch (e) { return res.status(400).json({ error: "Bad JSON" }); }
+  const session = event.data && event.data.object;
+  const paid =
+    (event.type === "checkout.session.completed" && session.payment_status === "paid") ||
+    event.type === "checkout.session.async_payment_succeeded"; // bank payments that clear later
+  try {
+    if (paid) await billing.grantFromSession(session);
+    res.json({ received: true });
+  } catch (err) {
+    console.error("Webhook failed:", err.message);
+    // A 5xx makes Stripe retry later; a bad session (4xx) never will succeed, so don't ask for retries
+    res.status(err.status >= 400 && err.status < 500 ? 200 : 500).json({ error: err.message });
+  }
 });
 
 app.use(express.json({ limit: "20kb" })); // tokens and feed links are tiny
@@ -38,7 +63,39 @@ function rateLimit(req, res, next) {
   if (n > RATE_MAX) return res.status(429).json({ error: "Too many requests. Try again in a few minutes." });
   next();
 }
-app.use(["/courses", "/assignments", "/unfinishedHomework", "/ics"], rateLimit);
+app.use(["/courses", "/assignments", "/unfinishedHomework", "/ics", "/checkout"], rateLimit);
+
+// ---------------------------------------------------------------------------
+// PRO: the page sends the student's login token as "X-User-Token" (Authorization already carries the Canvas token).
+// Canvas features need an active Pro plan; this is the real check, the page's check is only for a friendly message.
+// ---------------------------------------------------------------------------
+async function requirePro(req, res, next) {
+  if (req.method === "OPTIONS") return next();
+  try {
+    const ent = await billing.entitlementFor(req.get("X-User-Token"));
+    if (!ent) return res.status(403).json({ error: "Please sign in again." });
+    if (!ent.active) return res.status(402).json({ error: "This is a Pro feature." });
+    next();
+  } catch (err) {
+    console.error("Pro check failed:", err.message);
+    res.status(502).json({ error: "Couldn't check your plan. Try again." });
+  }
+}
+app.use(["/courses", "/assignments", "/unfinishedHomework", "/ics"], requirePro);
+
+// Starts a Stripe payment page for the signed-in student
+app.post("/checkout", async (req, res) => {
+  try {
+    const ent = await billing.entitlementFor(req.get("X-User-Token"));
+    if (!ent) return res.status(403).json({ error: "Please sign in again." });
+    const origin = req.get("Origin");
+    const site = ALLOWED_ORIGINS.has(origin) ? origin : "https://deadlinr.app";
+    res.json({ url: await billing.createCheckout(ent, String((req.body && req.body.plan) || ""), site) });
+  } catch (err) {
+    console.error("Checkout failed:", err.message);
+    res.status(err.status === 400 ? 400 : 502).json({ error: err.status === 400 ? err.message : "Couldn't start checkout. Try again." });
+  }
+});
 
 require("dotenv").config();
 
@@ -59,13 +116,13 @@ app.get("/version", (req, res) => {
 // ---------------------------------------------------------------------------
 const PUBLIC_FILES = new Set([
   "index.html", "style.css", "theme.css", "theme.js", "script.js",
-  "GCalSync.js", "sync.js", "fileText.js", "404.html"
+  "GCalSync.js", "sync.js", "fileText.js", "404.html", "plans.js"
 ]);
 
 // Old misspelled calendar address, and folder pages typed without the trailing slash
 app.get(/^\/Calender(\/.*)?$/i, (req, res) => res.redirect(301, "/calendar/"));
-app.get(/^\/(calendar|login)$/, (req, res) => res.redirect(301, req.path + "/"));
-const PUBLIC_DIRS = new Set(["classes", "calendar", "Settings", "legal", "Theme", "login"]);
+app.get(/^\/(calendar|login|pricing)$/, (req, res) => res.redirect(301, req.path + "/"));
+const PUBLIC_DIRS = new Set(["classes", "calendar", "Settings", "legal", "Theme", "login", "pricing"]);
 const serveSite = express.static(__dirname, { index: "index.html", dotfiles: "deny", redirect: false });
 
 function isPublicPath(urlPath) {
