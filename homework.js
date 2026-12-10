@@ -136,14 +136,13 @@ async function loadCanvasHomework() {
     if (!token) return;
     const acct = window.HWAccount;
     try {
-        // Canvas sync is a Pro feature: skip quietly without it (the server checks this too)
-        if (acct && acct.getPro && !(await acct.getPro()).active) return;
+        // Canvas sync is free; the server only checks that the student is signed in
         const userToken = acct && acct.accessToken ? await acct.accessToken() : "";
         const response = await fetch(
             "https://all-in-1-b8acdzcyhyhxdpen.centralus-01.azurewebsites.net/unfinishedHomework",
             { headers: { Authorization: "Bearer " + token, "X-User-Token": userToken } }
         );
-        if (response.status === 402 || response.status === 403) return;
+        if (response.status === 403) return;
         if (!response.ok) throw new Error("Server returned " + response.status);
 
         const assignments = await response.json();

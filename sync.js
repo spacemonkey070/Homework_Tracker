@@ -39,16 +39,17 @@
 
   if (!root.supabase || !root.supabase.createClient) {
     console.warn('Supabase did not load, so account sync is off');
-    // Can't check the plan: let the page try, and the server makes the real check
-    root.HWAccount = { available: false, state: state, on: function () {}, accessToken: async function () { return ''; }, getPro: async function () { return { active: false }; }, requirePro: async function () { return true; } };
+    // Can't check the plan, so Pro features stay locked
+    root.HWAccount = { available: false, state: state, on: function () {}, accessToken: async function () { return ''; }, getPro: async function () { return { active: false }; },
+      requirePro: async function () { window.alert('Couldn’t load your account. Refresh the page and try again.'); return false; } };
     return;
   }
   var client = root.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
   // Every page except sign-in and the legal pages needs an account.
   // The page stays hidden until Supabase says whether someone is signed in, so nothing flashes before the redirect.
-  // shortcut: if Supabase's script fails to load (above), pages open without the check. Paid Canvas features are
-  // still checked by the server; the browser-only Pro features (syllabus, finals, Google Calendar) are not.
+  // shortcut: if Supabase's script fails to load (above), pages open without the check, but Pro features stay locked.
+  // The Pro features (syllabus, finals, Google Calendar) run in the browser, so someone editing the page's code could skip the check.
   var LOGIN_PAGE = '/login/';
   var GATED = !/^\/(login|legal)\//i.test(location.pathname);
   if (GATED) document.documentElement.style.visibility = 'hidden';
@@ -146,6 +147,7 @@
     emit();
     // Calling Supabase inside this callback can deadlock, so sync just after it
     if (state.user.id !== was) setTimeout(syncNow, 0);
+    if (event === 'INITIAL_SESSION') setTimeout(proScreenAfterLogin, 0);
   });
 
   // Signing out removes this account's data from the browser, so the next person on a shared computer can't see it
@@ -189,16 +191,89 @@
     return proCheck;
   }
 
-  // For buttons that start a Pro feature: true if they can go ahead, otherwise offers the pricing page
+  // For buttons that start a Pro feature: true if they can go ahead, otherwise shows the Pro screen.
+  // Fails closed: if the plan can't be checked, the feature stays locked.
   async function requirePro(feature) {
     try {
       if ((await getPro()).active) return true;
     } catch (e) {
       console.error('Plan check failed:', e);
-      return true; // don't block on a network hiccup; the server checks Canvas features itself
+      window.alert('Couldn’t check your plan. Check your connection and try again.');
+      return false;
     }
-    if (window.confirm(feature + ' is part of HW Tracker Pro ($10 a semester or $18 a year). See plans?')) location.href = '/pricing/';
+    showProScreen(feature);
     return false;
+  }
+
+  // School (.edu) emails get one free semester; the server makes the real checks
+  var API = 'https://all-in-1-b8acdzcyhyhxdpen.centralus-01.azurewebsites.net';
+  function isEduEmail(email) { return /^[^@\s]+@([a-z0-9-]+\.)+edu$/i.test(email || ''); }
+  async function claimEdu() {
+    var res = await fetch(API + '/claim-edu', { method: 'POST', headers: { 'X-User-Token': await accessToken() } });
+    var data = await res.json().catch(function () { return {}; });
+    if (!res.ok) throw new Error(data.error || 'Couldn’t start your free semester. Try again.');
+    proCheck = null;
+    return data.paidUntil;
+  }
+
+  /* ---------- Pro screen: after signing in, and when a locked feature is tapped ---------- */
+  function el(tag, attrs, text) {
+    var n = document.createElement(tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (text) n.textContent = text;
+    return n;
+  }
+  function showProScreen(feature) {
+    var old = document.getElementById('pro-screen');
+    if (old) old.remove();
+    var d = el('dialog', { id: 'pro-screen', class: 'pro-screen', 'aria-labelledby': 'pro-screen-title' });
+    d.appendChild(el('h2', { id: 'pro-screen-title' }, feature ? feature + ' is part of Pro' : 'Get more with HW Tracker Pro'));
+    d.appendChild(el('p', {}, 'Canvas sync is free. Pro adds:'));
+    var ul = el('ul', {});
+    ['Syllabus scanning for quizzes, tests and projects', 'Finals week planner', 'Google Calendar sync'].forEach(function (t) { ul.appendChild(el('li', {}, t)); });
+    d.appendChild(ul);
+    d.appendChild(el('p', { class: 'pro-screen-price' }, '$10 a semester or $18 a year. One-time payment, never renews automatically.'));
+    var msg = el('p', { class: 'pro-screen-msg', role: 'status', 'aria-live': 'polite' });
+    var actions = el('div', { class: 'pro-screen-actions' });
+    var email = state.user && state.user.email;
+    if (isEduEmail(email)) {
+      var claim = el('button', { type: 'button', class: 'pro-screen-main' }, 'Claim my free semester');
+      d.appendChild(el('p', { class: 'pro-screen-edu' }, 'You signed up with a school email, so your first semester of Pro is free.'));
+      claim.addEventListener('click', async function () {
+        claim.disabled = true;
+        msg.classList.remove('error');
+        msg.textContent = 'Starting your free semester…';
+        try {
+          var until = await claimEdu();
+          msg.textContent = 'Done! You have Pro until ' + new Date(until).toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' }) + '.';
+          claim.remove();
+          later.textContent = 'Close';
+        } catch (e) {
+          msg.classList.add('error');
+          msg.textContent = e.message === 'Failed to fetch' ? 'Can’t reach the server. Check your connection and try again.' : e.message;
+          claim.disabled = false;
+        }
+      });
+      actions.appendChild(claim);
+    }
+    var plans = el('a', { href: '/pricing/', class: isEduEmail(email) ? 'pro-screen-alt' : 'pro-screen-main' }, 'See plans');
+    var later = el('button', { type: 'button', class: 'pro-screen-alt' }, 'Not now');
+    later.addEventListener('click', function () { d.close(); });
+    actions.appendChild(plans);
+    actions.appendChild(later);
+    d.appendChild(msg);
+    d.appendChild(actions);
+    d.addEventListener('close', function () { d.remove(); });
+    document.body.appendChild(d);
+    d.showModal();
+  }
+
+  // The login page sets this flag just before it sends a newly signed-in student to the tracker
+  function proScreenAfterLogin() {
+    var flag = null;
+    try { flag = sessionStorage.getItem('hwJustSignedIn'); sessionStorage.removeItem('hwJustSignedIn'); } catch (e) {}
+    if (!flag || !GATED) return;
+    getPro(true).then(function (pro) { if (!pro.active) showProScreen(); }).catch(function () {});
   }
 
   root.HWAccount = {
@@ -206,6 +281,9 @@
     accessToken: accessToken,
     getPro: getPro,
     requirePro: requirePro,
+    isEduEmail: isEduEmail,
+    claimEdu: claimEdu,
+    showProScreen: showProScreen,
     state: state,
     on: function (fn) { events.addEventListener('change', fn); },
     syncNow: syncNow,

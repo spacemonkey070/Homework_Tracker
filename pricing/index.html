@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="HW Tracker Pro: Canvas sync, syllabus scanning, finals week and Google Calendar sync.">
+    <meta name="description" content="HW Tracker Pro: syllabus scanning, finals week planner and Google Calendar sync. Free first semester with a school email.">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237c9cf5'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' fill='none' stroke='%230d1a3d' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     <title>Pricing – HW Tracker</title>
     <script src="../theme.js?v=4"></script>
-    <link rel="stylesheet" href="../theme.css?v=4">
+    <link rel="stylesheet" href="../theme.css?v=5">
     <style>
         body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); }
         .wrap { max-width: 820px; margin: 0 auto; padding: 24px 16px 48px; }
@@ -17,6 +17,14 @@
         .status { margin: 0 0 24px; padding: 12px 16px; border-radius: var(--radius); background: var(--accent-soft); color: var(--accent-ink); line-height: 1.5; }
         .status:empty { display: none; }
         .status.error { background: var(--over-bg); color: var(--red); }
+        .edu { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin: 0 0 24px; padding: 18px 20px;
+               border: 1px solid var(--accent); border-radius: var(--radius); background: var(--accent-soft); color: var(--accent-ink); }
+        .edu[hidden] { display: none; }
+        .edu h2 { margin: 0 0 4px; font-size: 17px; font-weight: 600; }
+        .edu p { margin: 0; line-height: 1.5; }
+        .edu button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer;
+                      background: var(--accent); color: var(--on-accent); }
+        .edu button:disabled { opacity: .6; cursor: default; }
         .plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
         .plan { position: relative; display: flex; flex-direction: column; padding: 24px; background: var(--card);
                 border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
@@ -46,6 +54,14 @@
 
         <p class="status" id="status" role="status" aria-live="polite"></p>
 
+        <section class="edu" id="edu" hidden>
+            <div>
+                <h2>Your first semester is free</h2>
+                <p>You signed up with a school email, so you get one semester of Pro on us. One free semester per school email.</p>
+            </div>
+            <button type="button" id="edu-claim">Claim my free semester</button>
+        </section>
+
         <div class="plans">
             <section class="plan">
                 <h2>Semester</h2>
@@ -66,8 +82,6 @@
             <div>
                 <h3>Pro includes</h3>
                 <ul>
-                    <li>Canvas assignment sync and class import</li>
-                    <li>Canvas calendar feed import</li>
                     <li>Syllabus scanning for quizzes, tests and projects</li>
                     <li>Finals week planner</li>
                     <li>Google Calendar sync</li>
@@ -76,6 +90,8 @@
             <div>
                 <h3>Always free</h3>
                 <ul>
+                    <li>Canvas assignment sync and class import</li>
+                    <li>Canvas calendar feed import</li>
                     <li>Adding and tracking homework</li>
                     <li>Classes and weekly schedule</li>
                     <li>Calendar view</li>
@@ -93,7 +109,7 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script src="../sync.js?v=6"></script>
+    <script src="../sync.js?v=7"></script>
     <script src="../plans.js?v=1"></script>
     <script>
     (function () {
@@ -110,6 +126,8 @@
         function render(pro) {
             current = pro && pro.paidUntil;
             if (pro && pro.active) status('You have Pro until ' + longDate(pro.paidUntil) + '. Buying another pass adds time after that.');
+            // School emails that haven't used their free semester (the server makes the real check)
+            $('edu').hidden = !(acct.isEduEmail && acct.isEduEmail(acct.state.user && acct.state.user.email) && (!pro || pro.plan !== 'edu'));
             ['semester', 'year'].forEach(function (plan) {
                 $('until-' + plan).textContent = 'Pro until ' + longDate(window.HWPlans.newPaidUntil(plan, new Date(), current));
             });
@@ -161,6 +179,21 @@
                     buttons.forEach(function (b) { b.disabled = false; });
                 }
             });
+        });
+
+        $('edu-claim').addEventListener('click', async function () {
+            var btn = this;
+            btn.disabled = true;
+            status('Starting your free semester…');
+            try {
+                var until = await acct.claimEdu();
+                $('edu').hidden = true;
+                render(await acct.getPro(true));
+                status('Done! You have Pro until ' + longDate(until) + '.');
+            } catch (e) {
+                status(e.message === 'Failed to fetch' ? 'Can’t reach the server. Check your connection and try again.' : e.message, true);
+                btn.disabled = false;
+            }
         });
 
         if (!acct || !acct.available) { status('Couldn’t load your account. Refresh the page.', true); return; }

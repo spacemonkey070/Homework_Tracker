@@ -136,7 +136,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Finals week is a Pro feature (sync.js offers the pricing page)
   function pro() {
-    return window.HWAccount && window.HWAccount.requirePro ? window.HWAccount.requirePro('Finals week planning') : Promise.resolve(true);
+    return window.HWAccount && window.HWAccount.requirePro ? window.HWAccount.requirePro('Finals week planning') : Promise.resolve(false);
   }
 
   async function scanFile(file) {

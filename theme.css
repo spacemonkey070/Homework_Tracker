@@ -193,3 +193,21 @@ body {
 @media (prefers-reduced-motion: reduce) {
     #sidebar { transition: none; }
 }
+
+/* Pro screen (built by sync.js): after signing in, and when a Pro feature is tapped */
+.pro-screen { width: min(440px, calc(100vw - 32px)); padding: 24px; border: 1px solid var(--border); border-radius: var(--radius);
+              background: var(--card); color: var(--text); font-family: var(--font); box-shadow: var(--shadow); }
+.pro-screen::backdrop { background: rgba(0, 0, 0, .45); }
+.pro-screen h2 { margin: 0 0 8px; font-size: 20px; font-weight: 600; }
+.pro-screen p { margin: 0 0 10px; line-height: 1.5; }
+.pro-screen ul { margin: 0 0 12px; padding-left: 20px; line-height: 1.7; }
+.pro-screen-price { color: var(--muted); font-size: 14px; }
+.pro-screen-edu { padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink); }
+.pro-screen-msg:empty { display: none; }
+.pro-screen-msg.error { color: var(--red); }
+.pro-screen-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.pro-screen-actions > * { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px;
+                          border-radius: 10px; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.pro-screen-main { border: 0; background: var(--accent); color: var(--on-accent); }
+.pro-screen-alt { border: 1px solid var(--border); background: transparent; color: var(--text); }
+.pro-screen-main:disabled { opacity: .6; cursor: default; }

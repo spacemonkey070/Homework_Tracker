@@ -63,25 +63,37 @@ function rateLimit(req, res, next) {
   if (n > RATE_MAX) return res.status(429).json({ error: "Too many requests. Try again in a few minutes." });
   next();
 }
-app.use(["/courses", "/assignments", "/unfinishedHomework", "/ics", "/checkout"], rateLimit);
+app.use(["/courses", "/assignments", "/unfinishedHomework", "/ics", "/checkout", "/claim-edu"], rateLimit);
 
 // ---------------------------------------------------------------------------
-// PRO: the page sends the student's login token as "X-User-Token" (Authorization already carries the Canvas token).
-// Canvas features need an active Pro plan; this is the real check, the page's check is only for a friendly message.
+// ACCOUNTS: the page sends the student's login token as "X-User-Token" (Authorization already carries the Canvas token).
+// Canvas sync is free, but only for signed-in students, so the server isn't an open relay to Canvas.
 // ---------------------------------------------------------------------------
-async function requirePro(req, res, next) {
+async function requireUser(req, res, next) {
   if (req.method === "OPTIONS") return next();
   try {
     const ent = await billing.entitlementFor(req.get("X-User-Token"));
     if (!ent) return res.status(403).json({ error: "Please sign in again." });
-    if (!ent.active) return res.status(402).json({ error: "This is a Pro feature." });
     next();
   } catch (err) {
-    console.error("Pro check failed:", err.message);
-    res.status(502).json({ error: "Couldn't check your plan. Try again." });
+    console.error("Login check failed:", err.message);
+    res.status(502).json({ error: "Couldn't check your login. Try again." });
   }
 }
-app.use(["/courses", "/assignments", "/unfinishedHomework", "/ics"], requirePro);
+app.use(["/courses", "/assignments", "/unfinishedHomework", "/ics"], requireUser);
+
+// One free semester of Pro for a confirmed .edu email, once per address
+app.post("/claim-edu", async (req, res) => {
+  try {
+    const ent = await billing.entitlementFor(req.get("X-User-Token"));
+    if (!ent) return res.status(403).json({ error: "Please sign in again." });
+    res.json({ paidUntil: await billing.claimEduSemester(ent) });
+  } catch (err) {
+    if (err.status !== 400 && err.status !== 409) console.error("Edu claim failed:", err.message);
+    res.status(err.status === 400 || err.status === 409 ? err.status : 502)
+      .json({ error: err.status === 400 || err.status === 409 ? err.message : "Couldn't start your free semester. Try again." });
+  }
+});
 
 // Starts a Stripe payment page for the signed-in student
 app.post("/checkout", async (req, res) => {

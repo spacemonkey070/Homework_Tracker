@@ -32,7 +32,7 @@ async function entitlementFor(accessToken) {
   if (!rowRes.ok) throw httpError(502, "Supabase returned " + rowRes.status);
   const row = (await rowRes.json())[0] || {};
   return {
-    user: { id: user.id, email: user.email },
+    user: { id: user.id, email: user.email, emailConfirmed: !!(user.email_confirmed_at || user.confirmed_at) },
     plan: row.plan || "free",
     paidUntil: row.paid_until || null,
     active: !!row.paid_until && new Date(row.paid_until) > new Date()
@@ -133,4 +133,42 @@ async function grantFromSession(session) {
   });
 }
 
-module.exports = { entitlementFor, createCheckout, verifyStripeSignature, grantFromSession };
+/* ---------- Free semester for school (.edu) emails ---------- */
+
+const EDU_EMAIL = /^[^@\s]+@([a-z0-9-]+\.)+edu$/i;
+
+// "Jo.Smith+hw@Mail.School.edu" and "jo.smith@mail.school.edu" are the same inbox, so they share one free semester.
+// Only a hash is kept, so the list of used addresses isn't a list of emails.
+function eduEmailKey(email) {
+  const [local, domain] = String(email).toLowerCase().split("@");
+  return crypto.createHash("sha256").update(local.split("+")[0] + "@" + domain).digest("hex");
+}
+
+// Gives one semester of Pro (same length as the $10 pass) to a signed-in student whose .edu email is confirmed.
+// Supabase only confirms an email after the student opens the link sent to it, which proves they use that school inbox.
+// shortcut: someone with several real .edu inboxes can claim once per inbox.
+async function claimEduSemester(ent) {
+  const email = ent.user.email || "";
+  if (!EDU_EMAIL.test(email)) throw httpError(400, "The free semester is for school emails ending in .edu.");
+  if (!ent.user.emailConfirmed) throw httpError(400, "Confirm your email first, then try again.");
+  // Recording the address first means two clicks at once can't both get a semester (the hash is the primary key)
+  const res = await fetch(SUPABASE_URL + "/rest/v1/edu_trials", {
+    method: "POST",
+    headers: Object.assign(adminHeaders(), { Prefer: "return=minimal" }),
+    body: JSON.stringify({ email_hash: eduEmailKey(email), user_id: ent.user.id })
+  });
+  if (res.status === 409) throw httpError(409, "This school email has already used its free semester.");
+  if (!res.ok) throw httpError(502, "Supabase returned " + res.status + ": " + (await res.text()));
+  try {
+    const current = await readEntitlement(ent.user.id);
+    const paidUntil = newPaidUntil("semester", new Date(), current && current.paid_until);
+    await writeEntitlement({ user_id: ent.user.id, plan: "edu", paid_until: paidUntil });
+    return paidUntil;
+  } catch (err) {
+    // Pro wasn't saved: free the address again so the student can retry
+    await fetch(SUPABASE_URL + "/rest/v1/edu_trials?email_hash=eq." + eduEmailKey(email), { method: "DELETE", headers: adminHeaders() }).catch(() => {});
+    throw err;
+  }
+}
+
+module.exports = { entitlementFor, createCheckout, verifyStripeSignature, grantFromSession, claimEduSemester, eduEmailKey, EDU_EMAIL };
