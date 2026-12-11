@@ -147,7 +147,7 @@
     emit();
     // Calling Supabase inside this callback can deadlock, so sync just after it
     if (state.user.id !== was) setTimeout(syncNow, 0);
-    if (event === 'INITIAL_SESSION') setTimeout(proScreenAfterLogin, 0);
+    if (event === 'INITIAL_SESSION') setTimeout(proScreenOnOpen, 0);
   });
 
   // Signing out removes this account's data from the browser, so the next person on a shared computer can't see it
@@ -268,11 +268,14 @@
     d.showModal();
   }
 
-  // The login page sets this flag just before it sends a newly signed-in student to the tracker
-  function proScreenAfterLogin() {
-    var flag = null;
-    try { flag = sessionStorage.getItem('hwJustSignedIn'); sessionStorage.removeItem('hwJustSignedIn'); } catch (e) {}
-    if (!flag || !GATED) return;
+  // Shown each time the site is opened (once per tab, not on every page change) until they have Pro.
+  // Not on the pricing page, where they already see the plans.
+  function proScreenOnOpen() {
+    if (!GATED || /^\/pricing\//i.test(location.pathname)) return;
+    try {
+      if (sessionStorage.getItem('hwProShown')) return;
+      sessionStorage.setItem('hwProShown', '1');
+    } catch (e) {}
     getPro(true).then(function (pro) { if (!pro.active) showProScreen(); }).catch(function () {});
   }
 

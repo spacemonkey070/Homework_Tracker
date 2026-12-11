@@ -75,7 +75,7 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script src="../sync.js?v=7"></script>
+    <script src="../sync.js?v=8"></script>
     <script>
     (function () {
         'use strict';
@@ -89,11 +89,7 @@
             return;
         }
 
-        // After signing in, the tracker shows the Pro screen once (see sync.js)
-        function goHome() {
-            try { sessionStorage.setItem('hwJustSignedIn', '1'); } catch (e) {}
-            location.replace('../index.html');
-        }
+        function goHome() { location.replace('../index.html'); }
 
         var HERE = location.origin + location.pathname; // email links come back here (no #hash: Supabase adds its own)
         var MODES = {
