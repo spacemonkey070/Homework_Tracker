@@ -150,7 +150,7 @@
     emit();
     // Calling Supabase inside this callback can deadlock, so sync just after it
     if (state.user.id !== was) setTimeout(syncNow, 0);
-    if (event === 'INITIAL_SESSION') setTimeout(proScreenOnOpen, 0);
+    if (event === 'INITIAL_SESSION') setTimeout(function () { refreshProLocks(); proScreenOnOpen(); }, 0);
   });
 
   // Signing out removes this account's data from the browser, so the next person on a shared computer can't see it
@@ -250,6 +250,7 @@
           var until = await claimEdu();
           msg.textContent = 'Done! You have Pro until ' + new Date(until).toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' }) + '.';
           claim.remove();
+          refreshProLocks();
           later.textContent = 'Close';
         } catch (e) {
           msg.classList.add('error');
@@ -269,6 +270,27 @@
     d.addEventListener('close', function () { d.remove(); });
     document.body.appendChild(d);
     d.showModal();
+  }
+
+  // Sections marked data-pro="<feature>" get a gray "Pro access required" cover until the plan check says Pro.
+  // Locked first and unlocked after, so a failed check leaves them locked. Tapping the cover opens the Pro screen.
+  function lockProSections(locked) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pro]'), function (sec) {
+      var cover = sec.querySelector(':scope > .pro-lock');
+      Array.prototype.forEach.call(sec.children, function (c) { if (c !== cover) c.inert = locked; });
+      sec.classList.toggle('pro-locked', locked);
+      if (!locked) { if (cover) cover.remove(); return; }
+      if (cover) return;
+      cover = el('button', { type: 'button', class: 'pro-lock' });
+      cover.appendChild(el('strong', {}, 'Pro access required'));
+      cover.appendChild(el('span', {}, 'Tap to see plans'));
+      cover.addEventListener('click', function () { showProScreen(sec.getAttribute('data-pro')); });
+      sec.appendChild(cover);
+    });
+  }
+  function refreshProLocks() {
+    lockProSections(true);
+    getPro(true).then(function (pro) { lockProSections(!pro.active); }).catch(function () {});
   }
 
   // Shown every time the site is opened, refreshed or reopened, until they have Pro.

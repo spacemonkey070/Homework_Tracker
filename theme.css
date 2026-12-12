@@ -211,3 +211,15 @@ body {
 .pro-screen-main { border: 0; background: var(--accent); color: var(--on-accent); }
 .pro-screen-alt { border: 1px solid var(--border); background: transparent; color: var(--text); }
 .pro-screen-main:disabled { opacity: .6; cursor: default; }
+
+/* "Pro access required" cover on Pro sections (sync.js adds it for accounts without Pro) */
+.pro-locked { position: relative; }
+.pro-lock { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+            width: 100%; margin: 0; padding: 16px; border: 0; border-radius: inherit; cursor: pointer; font: inherit; text-align: center;
+            background: rgba(90, 90, 100, .62); color: #fff; backdrop-filter: grayscale(1) blur(3px);
+            animation: pro-lock-in .2s .3s both; } /* the short delay hides a flash for Pro accounts while the plan loads */
+.pro-lock strong { font-size: 18px; font-weight: 700; text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+.pro-lock span { font-size: 14px; text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+.pro-lock:hover strong, .pro-lock:hover span { text-decoration: underline; }
+.pro-lock:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@keyframes pro-lock-in { from { opacity: 0; } }
