@@ -120,7 +120,10 @@
     } finally {
       busy = false;
     }
-    if (reload) location.reload(); // pages read storage once on load
+    if (reload) {
+      try { sessionStorage.setItem('hwSyncReload', '1'); } catch (e) {} // so this reload doesn't show the Pro screen again
+      location.reload(); // pages read storage once on load
+    }
   }
 
   // Push local edits soon after they happen; pull again when the tab comes back
@@ -268,14 +271,22 @@
     d.showModal();
   }
 
-  // Shown each time the site is opened (once per tab, not on every page change) until they have Pro.
-  // Not on the pricing page, where they already see the plans.
+  // Shown every time the site is opened, refreshed or reopened, until they have Pro.
+  // Skipped when moving between the site's own pages (but not when arriving from the login page),
+  // after sync's own reload, and on the pricing page, where they already see the plans.
+  function cameFromOwnPage() {
+    try {
+      var from = new URL(document.referrer);
+      return from.origin === location.origin && !/^\/login\//i.test(from.pathname);
+    } catch (e) { return false; } // no referrer: typed, bookmarked, new tab or reopened
+  }
   function proScreenOnOpen() {
     if (!GATED || /^\/pricing\//i.test(location.pathname)) return;
-    try {
-      if (sessionStorage.getItem('hwProShown')) return;
-      sessionStorage.setItem('hwProShown', '1');
-    } catch (e) {}
+    var syncReload = false;
+    try { syncReload = !!sessionStorage.getItem('hwSyncReload'); sessionStorage.removeItem('hwSyncReload'); } catch (e) {}
+    var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    var refreshed = nav && nav.type === 'reload';
+    if (syncReload || (!refreshed && cameFromOwnPage())) return;
     getPro(true).then(function (pro) { if (!pro.active) showProScreen(); }).catch(function () {});
   }
 
